@@ -3,10 +3,12 @@ Handy: Copyright (c) 2025 CJ Pais, MIT License (see LICENSE).
 Upstream: https://github.com/cjpais/Handy
 Base commit: 14f6f0d31cb22a4268acfbddba3052820fd0a06e
 
-This project is not affiliated with Handy, NVIDIA, Apple or Google.
+This project is not affiliated with Handy, NVIDIA, Moondream, Cohere, Apple,
+Google or the respective owners of other catalog models.
 Original MIT notices are distributed in LICENSE and licenses/.
-The GGUF model catalog is derived from Handy's MIT-licensed catalog at
-commit f6b3f8297061acaa763a48c4cdefbbf342c814ac:
-https://github.com/cjpais/Handy/blob/f6b3f8297061acaa763a48c4cdefbbf342c814ac/src-tauri/src/catalog/catalog.json
+The GGUF model catalog is adapted from Handy's MIT-licensed catalog at
+commit fd9136726a43335ddb85d4536212df582c2a6f4a:
+https://github.com/cjpais/Handy/blob/fd9136726a43335ddb85d4536212df582c2a6f4a/src-tauri/src/catalog/catalog.json
 Model weights are downloaded separately and retain their own licenses.
-The recommended Parakeet weights are CC BY 4.0; see models/manifest.json.
+The recommended Parakeet Ultra weights are CC BY 4.0 (Moondream post-training
+over NVIDIA Parakeet TDT 0.6B v3); see models/manifest.json.

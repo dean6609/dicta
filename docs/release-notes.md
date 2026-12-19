@@ -1,30 +1,37 @@
-## Dictado Lite 0.3.0
+## Dictado Lite 0.4.0
 
-Ready-made packages for Linux and macOS, next to the Windows installer.
+Updated recognition engine and speech models.
 
 ### What's new
 
-- **Linux and macOS packages:** download the package for your system, unpack
-  it and run `./install.sh`. It installs for your user only, in `~/.local`,
-  and offers to download the recommended model. `dictado-lite --record`
-  records from the microphone, recognizes locally and prints the text, so it
-  can be piped into a clipboard tool. `./install.sh --uninstall` removes the
-  program and keeps settings and models. The tray application, the global
-  shortcut and typing into other apps remain Windows only.
-- **Simpler model download in the terminal:** `dictado-lite --download-model`
-  without a name fetches the model the settings select (the recommended one by
-  default) and shows its progress.
+- **New engine (transcribe.cpp 0.6.0):** adds support for newer model families
+  while keeping the same native app, shortcut, cleanup and text insertion.
+- **Parakeet Ultra is the new recommended model:** Moondream's post-training of
+  Parakeet TDT 0.6B v3 keeps the same 25 European languages and ~706 MiB size,
+  with lower error rates in upstream benchmarks, including background noise
+  and long recordings. Previously downloaded Parakeet TDT v3, Qwen3-ASR and
+  Whisper medium models keep working. A few updated entries in the full catalog
+  (including Whisper large-v3-turbo and several Canary and Moonshine
+  conversions) must be downloaded again; old cached files are left untouched.
+- **Updated model catalog:** 78 speech models, adding Cohere Transcribe 2 and
+  Cohere Transcribe 2 Nano (14 languages, automatic language detection,
+  verbatim and clean model styles; the app uses verbatim and its own cleanup),
+  Nemotron Labs Unified ASR, GigaAM Multilingual v2 and Granite Speech 5.0.
+  Recommended alternatives are Cohere Transcribe 2 Nano, Qwen3-ASR 0.6B and
+  Whisper large-v3-turbo; Nemotron Streaming 3.5 is no longer recommended.
+- **Notices:** added the Silero VAD license and updated the recommended model
+  attribution (Moondream Parakeet Ultra, CC BY 4.0).
 
 ### Download
 
-- **Windows x64:** download **Dictado-Lite-0.3.0-Setup.exe**, run it and
+- **Windows x64:** download **Dictado-Lite-0.4.0-Setup.exe**, run it and
   choose your model. Existing installations can be updated with the same
   setup. Vulkan acceleration is used when available, with CPU fallback.
-- **Linux x64:** download **Dictado-Lite-0.3.0-Linux-x64.tar.gz**, unpack it
+- **Linux x64:** download **Dictado-Lite-0.4.0-Linux-x64.tar.gz**, unpack it
   and run `./install.sh`. Needs glibc 2.35 or newer (Ubuntu 22.04, Debian 12,
   Fedora 36 and later) and ALSA; recognition runs on the CPU.
 - **macOS on Apple Silicon:** download
-  **Dictado-Lite-0.3.0-macOS-arm64.tar.gz**, unpack it and run
+  **Dictado-Lite-0.4.0-macOS-arm64.tar.gz**, unpack it and run
   `./install.sh`. Recognition uses Metal.
 
 No administrator rights are required. Settings and downloaded models survive

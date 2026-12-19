@@ -1,13 +1,13 @@
 {
-  "name": "Parakeet TDT 0.6B v3 Q8_0",
-  "base_repository": "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3",
-  "conversion_repository": "https://huggingface.co/handy-computer/parakeet-tdt-0.6b-v3-gguf",
-  "revision": "85ac09ea12fc4b1112fa76810059364bc6adc9de",
-  "filename": "parakeet-tdt-0.6b-v3-Q8_0.gguf",
-  "bytes": 739508576,
-  "sha256": "5859f77944efcd8eafa23a6350731960b2b55b2203df51f319665c807d802cc7",
+  "name": "Parakeet Ultra Q8_0",
+  "base_repository": "https://huggingface.co/moondream/parakeet-ultra",
+  "conversion_repository": "https://huggingface.co/handy-computer/parakeet-ultra-gguf",
+  "revision": "39eeb55181f0d354fd934f06e92fd8d5037fed8e",
+  "filename": "parakeet-ultra-Q8_0.gguf",
+  "bytes": 740363168,
+  "sha256": "007a59761e9258779f189df396b50d12b83bb5b79e66df4b955c230d2f2a0a59",
   "hash_source": "Hugging Face model API at the pinned revision, siblings[].lfs.sha256",
   "license": "CC-BY-4.0",
   "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "attribution": "NVIDIA Parakeet TDT 0.6B v3; GGUF conversion and Q8_0 quantization by handy-computer. Converted weights differ from the original model format."
+  "attribution": "Moondream Parakeet Ultra, a post-trained derivative of NVIDIA Parakeet TDT 0.6B v3; GGUF conversion and Q8_0 quantization by handy-computer. Converted weights differ from the original model format."
 }

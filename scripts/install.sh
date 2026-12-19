@@ -87,7 +87,7 @@ esac
 if ! ls "$data/models" 2>/dev/null | grep -q '\.gguf$'; then
     answer=n
     if [ -t 0 ]; then
-        printf "Download the recommended speech model now (about 705 MiB)? [Y/n] "
+        printf "Download the recommended speech model now (about 706 MiB)? [Y/n] "
         read -r answer || answer=n
         answer=${answer:-y}
     fi

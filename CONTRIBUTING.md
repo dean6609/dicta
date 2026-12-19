@@ -36,7 +36,7 @@ Debian and Ubuntu, `alsa-lib-devel` on Fedora). Downloads use the system `curl`.
 git clone https://github.com/dean6609/dictado-lite.git
 cd dictado-lite
 cargo build --locked --release
-./target/release/dictado-lite --download-model handy-computer/parakeet-tdt-0.6b-v3-gguf/parakeet-tdt-0.6b-v3-Q8_0.gguf
+./target/release/dictado-lite --download-model handy-computer/parakeet-ultra-gguf/parakeet-ultra-Q8_0.gguf
 ./target/release/dictado-lite --record
 ```
 

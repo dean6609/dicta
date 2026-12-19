@@ -7,8 +7,9 @@ pub use worker::{Completion, Worker};
 use std::path::Path;
 
 pub type Result<T> = std::result::Result<T, Error>;
-pub const MODEL_BYTES: u64 = 739_508_576;
-pub const MODEL_SHA256: &str = "5859f77944efcd8eafa23a6350731960b2b55b2203df51f319665c807d802cc7";
+pub const ENGINE_VERSION: &str = "0.6.0";
+pub const MODEL_BYTES: u64 = 740_363_168;
+pub const MODEL_SHA256: &str = "007a59761e9258779f189df396b50d12b83bb5b79e66df4b955c230d2f2a0a59";
 
 #[derive(Debug)]
 pub enum Error {
