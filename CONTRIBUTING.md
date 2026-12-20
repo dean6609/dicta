@@ -1,7 +1,7 @@
 # Contributing
 
 Use GitHub Flow: create a focused branch from current main, make the change,
-verify it and open a pull request to dean6609/dictado-lite. Preserve unrelated
+verify it and open a pull request to dean6609/dicta. Preserve unrelated
 work and third-party attribution. Review the README and affected documentation
 against the implementation, and record that review in the pull request.
 
@@ -11,8 +11,8 @@ Install Git and Rustup. The native engine needs a C++ compiler; the GNU build
 script downloads its pinned tools, while MSVC builds use Visual Studio C++ tools.
 
 ```powershell
-git clone https://github.com/dean6609/dictado-lite.git
-cd dictado-lite
+git clone https://github.com/dean6609/dicta.git
+cd dicta
 rustup toolchain install 1.99.0-x86_64-pc-windows-gnu --profile minimal --component rustfmt --component clippy
 rustup override set 1.99.0-x86_64-pc-windows-gnu
 ./scripts/build-native.ps1 -Vulkan -Gnu
@@ -33,11 +33,11 @@ tools on macOS). Linux also needs the ALSA headers (`libasound2-dev` on
 Debian and Ubuntu, `alsa-lib-devel` on Fedora). Downloads use the system `curl`.
 
 ```sh
-git clone https://github.com/dean6609/dictado-lite.git
-cd dictado-lite
+git clone https://github.com/dean6609/dicta.git
+cd dicta
 cargo build --locked --release
-./target/release/dictado-lite --download-model handy-computer/parakeet-ultra-gguf/parakeet-ultra-Q8_0.gguf
-./target/release/dictado-lite --record
+./target/release/dicta --download-model handy-computer/parakeet-ultra-gguf/parakeet-ultra-Q8_0.gguf
+./target/release/dicta --record
 ```
 
 The first build compiles the engine from the crate sources, which takes a few

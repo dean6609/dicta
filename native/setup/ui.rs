@@ -1,6 +1,6 @@
 //! One native setup window: choice, models, installation/download, completion.
 use super::{install, payload::Result};
-use dictado_lite::{
+use dicta::{
     config::Config,
     locale::text,
     models,
@@ -121,7 +121,7 @@ unsafe fn page(hwnd: HWND, d: &Dialog) {
         hwnd,
         10,
         match value {
-            Page::Choice => text("Instala Dictado Lite", "Install Dictado Lite"),
+            Page::Choice => text("Instala Dicta", "Install Dicta"),
             Page::Models => text(
                 "Elige un modelo para descargar",
                 "Choose a model to download",
@@ -137,7 +137,7 @@ unsafe fn page(hwnd: HWND, d: &Dialog) {
             Page::Choice => text("Continuar", "Continue"),
             Page::Models => text("Instalar", "Install"),
             Page::Working => text("Instalando…", "Installing…"),
-            Page::Finished => text("Abrir Dictado Lite", "Open Dictado Lite"),
+            Page::Finished => text("Abrir Dicta", "Open Dicta"),
         },
     );
     set(
@@ -391,7 +391,7 @@ pub fn run(test: bool) -> Result<Option<(PathBuf, bool)>> {
         let instance = HINSTANCE(GetModuleHandleW(None)?.0);
         RegisterClassW(&WNDCLASSW {
             hInstance: instance,
-            lpszClassName: w!("DictadoSetup"),
+            lpszClassName: w!("DictaSetup"),
             lpfnWndProc: Some(procedure),
             hbrBackground: GetSysColorBrush(COLOR_BTNFACE),
             hCursor: LoadCursorW(None, IDC_ARROW)?,
@@ -399,8 +399,8 @@ pub fn run(test: bool) -> Result<Option<(PathBuf, bool)>> {
         });
         let hwnd = CreateWindowExW(
             WS_EX_DLGMODALFRAME,
-            w!("DictadoSetup"),
-            pw(&wide(text("Instalar Dictado Lite", "Install Dictado Lite"))),
+            w!("DictaSetup"),
+            pw(&wide(text("Instalar Dicta", "Install Dicta"))),
             WS_CAPTION | WS_SYSMENU,
             CW_USEDEFAULT,
             CW_USEDEFAULT,

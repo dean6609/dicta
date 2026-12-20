@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="495" viewBox="0 0 1200 495" role="img" aria-labelledby="title description">
+  <title id="title">Dicta key features</title>
+  <desc id="description">Six core qualities of Dicta: local and private audio processing in RAM, lightweight native footprint with no web runtime, safe output for Windows and CLI, mechanical pause cleanup with custom word list, 78 verifiable GGUF models with Vulkan, Metal or CPU backends, and native packages for Windows, Linux and macOS.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#202226"/>
+      <stop offset="100%" stop-color="#0C0D10"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="495" rx="24" fill="url(#bg)"/>
+  <rect x=".5" y=".5" width="1199" height="494" rx="23.5" fill="none" stroke="#D1D9ED" stroke-opacity=".15"/>
+
+  <g font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif">
+    <text x="40" y="44" font-size="11.5" font-weight="600" letter-spacing="2.4" fill="#A3B8ED">WHAT YOU GET</text>
+    <text x="40" y="76" font-size="26" font-weight="700" fill="#E8EDFA">Small, native and careful with your work</text>
+    <rect x="926" y="42" width="234" height="32" rx="16" fill="#FFFFFF" fill-opacity=".04" stroke="#D1D9ED" stroke-opacity=".14"/>
+    <text x="1043" y="63" text-anchor="middle" font-size="12.5" font-weight="500" fill="#C4CCD9">MIT license · No web runtime</text>
+  </g>
+
+  <g font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif">
+    <!-- Row 1, Col 1: Private -->
+    <g transform="translate(36 104)">
+      <rect width="360" height="172" rx="16" fill="#FFFFFF" fill-opacity=".03" stroke="#D1D9ED" stroke-opacity=".11"/>
+      <rect x="20" y="20" width="38" height="38" rx="10" fill="#6EE7B7" fill-opacity=".12"/>
+      <rect x="31" y="38" width="16" height="12" rx="2.5" fill="none" stroke="#6EE7B7" stroke-width="1.8"/>
+      <path d="M34.5 38v-3.5a4.5 4.5 0 0 1 9 0V38" fill="none" stroke="#6EE7B7" stroke-width="1.8" stroke-linecap="round"/>
+      <text x="72" y="45" font-size="18" font-weight="600" fill="#E8EDFA">Local and private</text>
+      <text x="20" y="84" font-size="13.5" fill="#AEB8CA">Voice stays in RAM and is never saved.</text>
+      <text x="20" y="105" font-size="13.5" fill="#AEB8CA">Internet is only used when you choose</text>
+      <text x="20" y="126" font-size="13.5" fill="#AEB8CA">to download a speech model.</text>
+      <text x="20" y="154" font-size="11.5" font-weight="600" fill="#6EE7B7">No account, subscription or telemetry</text>
+    </g>
+
+    <!-- Row 1, Col 2: Lightweight -->
+    <g transform="translate(420 104)">
+      <rect width="360" height="172" rx="16" fill="#FFFFFF" fill-opacity=".03" stroke="#D1D9ED" stroke-opacity=".11"/>
+      <rect x="20" y="20" width="38" height="38" rx="10" fill="#73D4F5" fill-opacity=".12"/>
+      <path d="M41 27l-9 13h7l-2 11 9-13h-7z" fill="none" stroke="#73D4F5" stroke-width="1.8" stroke-linejoin="round"/>
+      <text x="72" y="45" font-size="18" font-weight="600" fill="#E8EDFA">Native and light</text>
+      <text x="20" y="84" font-size="13.5" fill="#AEB8CA">Rust core and C++ ggml engine with no</text>
+      <text x="20" y="105" font-size="13.5" fill="#AEB8CA">Electron or bundled weights. Unloads</text>
+      <text x="20" y="126" font-size="13.5" fill="#AEB8CA">the model after idle time.</text>
+      <text x="20" y="154" font-size="11.5" font-weight="600" fill="#73D4F5">57 MiB Win · 9.5 MiB Linux · 3.2 MiB macOS</text>
+    </g>
+
+    <!-- Row 1, Col 3: Careful -->
+    <g transform="translate(804 104)">
+      <rect width="360" height="172" rx="16" fill="#FFFFFF" fill-opacity=".03" stroke="#D1D9ED" stroke-opacity=".11"/>
+      <rect x="20" y="20" width="38" height="38" rx="10" fill="#BAB8FF" fill-opacity=".12"/>
+      <path d="M39 27l10 4v7c0 6-4.2 10.6-10 12.5C33.2 48.6 29 44 29 38v-7z" fill="none" stroke="#BAB8FF" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M35 39l3 3 5.5-6" fill="none" stroke="#BAB8FF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="72" y="45" font-size="18" font-weight="600" fill="#E8EDFA">Safe text output</text>
+      <text x="20" y="84" font-size="13.5" fill="#AEB8CA">Windows checks focus and protects your</text>
+      <text x="20" y="105" font-size="13.5" fill="#AEB8CA">clipboard, keeping failed inserts ready.</text>
+      <text x="20" y="126" font-size="13.5" fill="#AEB8CA">Linux and macOS print cleanly to stdout.</text>
+      <text x="20" y="154" font-size="11.5" font-weight="600" fill="#BAB8FF">Session IDs drop stale or cancelled jobs</text>
+    </g>
+
+    <!-- Row 2, Col 1: Cleanup & Word List -->
+    <g transform="translate(36 298)">
+      <rect width="360" height="172" rx="16" fill="#FFFFFF" fill-opacity=".03" stroke="#D1D9ED" stroke-opacity=".11"/>
+      <rect x="20" y="20" width="38" height="38" rx="10" fill="#A3B8ED" fill-opacity=".12"/>
+      <path d="M30 33h18M30 39h14M30 45h10" fill="none" stroke="#A3B8ED" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="46" cy="45" r="2.2" fill="#A3B8ED"/>
+      <text x="72" y="45" font-size="18" font-weight="600" fill="#E8EDFA">Cleanup &amp; word list</text>
+      <text x="20" y="84" font-size="13.5" fill="#AEB8CA">Rejoins sentences split by pauses and</text>
+      <text x="20" y="105" font-size="13.5" fill="#AEB8CA">fixes recurring names or tech terms via</text>
+      <text x="20" y="126" font-size="13.5" fill="#AEB8CA">a plain-text replacements.txt file.</text>
+      <text x="20" y="154" font-size="11.5" font-weight="600" fill="#A3B8ED">Mechanical rules · Leaves code untouched</text>
+    </g>
+
+    <!-- Row 2, Col 2: 78 Models -->
+    <g transform="translate(420 298)">
+      <rect width="360" height="172" rx="16" fill="#FFFFFF" fill-opacity=".03" stroke="#D1D9ED" stroke-opacity=".11"/>
+      <rect x="20" y="20" width="38" height="38" rx="10" fill="#73D4F5" fill-opacity=".12"/>
+      <path d="M39 28l11 5.5-11 5.5-11-5.5z" fill="none" stroke="#73D4F5" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M28 39.5L39 45l11-5.5M28 45L39 50.5 50 45" fill="none" stroke="#73D4F5" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="72" y="45" font-size="18" font-weight="600" fill="#E8EDFA">78 GGUF models</text>
+      <text x="20" y="84" font-size="13.5" fill="#AEB8CA">Parakeet Ultra, Cohere Transcribe 2,</text>
+      <text x="20" y="105" font-size="13.5" fill="#AEB8CA">Qwen3-ASR, Whisper and more. Verified</text>
+      <text x="20" y="126" font-size="13.5" fill="#AEB8CA">with SHA-256 and cached per user.</text>
+      <text x="20" y="154" font-size="11.5" font-weight="600" fill="#73D4F5">Vulkan, Metal or CPU fallback</text>
+    </g>
+
+    <!-- Row 2, Col 3: Multiplatform -->
+    <g transform="translate(804 298)">
+      <rect width="360" height="172" rx="16" fill="#FFFFFF" fill-opacity=".03" stroke="#D1D9ED" stroke-opacity=".11"/>
+      <rect x="20" y="20" width="38" height="38" rx="10" fill="#6EE7B7" fill-opacity=".12"/>
+      <circle cx="39" cy="39" r="10" fill="none" stroke="#6EE7B7" stroke-width="1.8"/>
+      <ellipse cx="39" cy="39" rx="4.5" ry="10" fill="none" stroke="#6EE7B7" stroke-width="1.4"/>
+      <line x1="29" y1="39" x2="49" y2="39" stroke="#6EE7B7" stroke-width="1.4"/>
+      <text x="72" y="45" font-size="18" font-weight="600" fill="#E8EDFA">Windows, Linux, macOS</text>
+      <text x="20" y="84" font-size="13.5" fill="#AEB8CA">EN/ES tray app on Windows. Native</text>
+      <text x="20" y="105" font-size="13.5" fill="#AEB8CA">terminal CLI on Linux x64 and macOS</text>
+      <text x="20" y="126" font-size="13.5" fill="#AEB8CA">Apple Silicon from the same core.</text>
+      <text x="20" y="154" font-size="11.5" font-weight="600" fill="#6EE7B7">Per-user install · No admin rights</text>
+    </g>
+  </g>
+</svg>

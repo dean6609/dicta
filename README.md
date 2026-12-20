@@ -1,69 +1,101 @@
 <div align="center">
 
-<img src="docs/images/hero.svg" alt="Dictado Lite — Speak. Press. Keep writing." width="100%">
+<img src="docs/images/hero.svg" alt="Dicta: local voice typing for Windows, Linux and macOS." width="100%">
 
-[![Download for Windows](https://img.shields.io/badge/Download_for_Windows-202226?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/dean6609/dictado-lite/releases/latest)
-[![Latest release](https://img.shields.io/github/v/release/dean6609/dictado-lite?style=for-the-badge&color=31343A&label=release)](https://github.com/dean6609/dictado-lite/releases/latest)
+<br>
 
-**Type with your voice in any app on Windows.**<br>
-Press a shortcut, speak, and your words appear where your cursor is.<br>
-Everything runs on your PC — no account, no subscription, nothing stored.
+[![Windows x64](https://img.shields.io/badge/Windows_x64-202226?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/dean6609/dicta/releases/latest)
+[![Linux x64](https://img.shields.io/badge/Linux_x64-202226?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/dean6609/dicta/releases/latest)
+[![macOS arm64](https://img.shields.io/badge/macOS_arm64-202226?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/dean6609/dicta/releases/latest)
 
-[How it works](#how-it-works) · [Install](#install) · [Linux and macOS](#linux-and-macos) · [Models](docs/models.md) · [Contributing](CONTRIBUTING.md)
+[![Latest release](https://img.shields.io/github/v/release/dean6609/dicta?style=for-the-badge&color=31343A&label=release)](https://github.com/dean6609/dicta/releases/latest)
+[![Build](https://img.shields.io/github/actions/workflow/status/dean6609/dicta/native.yml?branch=main&style=for-the-badge&label=build)](https://github.com/dean6609/dicta/actions/workflows/native.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-2A2E37?style=for-the-badge)](LICENSE)
+
+**Local voice typing for Windows, Linux and macOS.**<br>
+Built in Rust and C++ with 78 local GGUF speech models, no web runtime and no cloud account.<br>
+On **Windows**, Dicta runs in the tray (`Ctrl + Space` types straight into the focused app). On **Linux and macOS**, `dicta --record` recognizes speech locally and prints text to `stdout` for your clipboard or scripts.
+
+[How it works](#how-it-works) · [What you get](#what-you-get) · [Install](#install) · [Speech models](#speech-models) · [Pauses and word list](#pauses-punctuation-and-your-own-words) · [Privacy](#privacy-and-architecture) · [FAQ](#faq)
 
 </div>
 
 ## How it works
 
-<img src="docs/images/how-it-works.svg" alt="Step 1: press Ctrl + Space. Step 2: speak. Step 3: press Ctrl + Space again and the text appears where you type." width="100%">
+<img src="docs/images/how-it-works.svg" alt="Step 1: press Ctrl + Space on Windows or run dicta --record on Linux and macOS. Step 2: speak while audio is recognized locally. Step 3: text appears at your cursor on Windows or on stdout on Linux and macOS." width="100%">
 
-1. Click where you want to write — an email, a document, a chat.
-2. Press **Ctrl + Space** and speak. You can let go of the keys.
-3. Press **Ctrl + Space** again. Your words are typed in.
-
-Press **Esc** to cancel. Everything else — shortcut, microphone, model —
-lives in the tray icon next to the clock.
-
-## Install
-
-1. Download **Dictado-Lite-0.4.0-Setup.exe** from the [latest release](https://github.com/dean6609/dictado-lite/releases/latest).
-2. Run it and pick a speech model. The recommended one works well for most
-   people; you can switch later.
-3. Open any app and press **Ctrl + Space**.
-
-Setup downloads the model once (about 706 MiB for the recommended one). After
-that, recognition works offline. No administrator rights are needed.
-
-> [!NOTE]
-> The installer is not code-signed yet, so Windows may show a SmartScreen
-> warning. Choose **More info → Run anyway** to continue.
+- **Windows (tray app):** click where you want to write, press **Ctrl + Space** and speak (you can release the keys), then press **Ctrl + Space** again to insert the text. Press **Esc** to cancel. Shortcut, microphone, model, cleanup and startup live in the tray menu.
+- **Linux and macOS (terminal CLI):** run `dicta --record`, speak and press **Enter**. Dicta prints the recognized text to `stdout` so you can pipe it into `wl-copy`, `xclip`, `pbcopy` or any script.
 
 ## What you get
 
-|  |  |
-| --- | --- |
-| 🔒 **Private** | Your voice is processed on your PC and never saved. Internet is only used to download models. |
-| 🪶 **Light** | A ~55 MiB native app with a tiny indicator and a tray menu. The model is unloaded when you stop using it. |
-| 🎛️ **Yours** | Change the shortcut, microphone and model. Optional text cleanup, your own word list and start with Windows. |
-| 🛟 **Safe** | If the window changed or the text could not be typed, copy it from the indicator or the tray. |
-| 🌐 **Bilingual** | The interface follows your Windows language: English or Spanish. |
+<img src="docs/images/features-grid.svg" alt="Six core features of Dicta: local and private, native and light with no web runtime, safe text output, cleanup and word list, 78 downloadable GGUF models, and Windows, Linux and macOS packages." width="100%">
 
-**Requirements:** Windows x64. A graphics card with Vulkan makes recognition
-faster, but the CPU works too. Memory, speed and supported languages depend on
-the model you choose — see [available models](docs/models.md).
+## Install
+
+All three platforms are built from the same Rust and C++ core and published in the [latest release](https://github.com/dean6609/dicta/releases/latest) with no model weights bundled.
+
+| Platform | Package (0.5.0) | Size | Experience and requirements |
+| --- | --- | --- | --- |
+| **Windows x64** | `Dicta-0.5.0-Setup.exe` | ~57 MiB | Tray app, `Ctrl + Space` shortcut and direct typing. Vulkan GPU or CPU. |
+| **Linux x64** | `Dicta-0.5.0-Linux-x64.tar.gz` | ~9.5 MiB | Terminal CLI (`dicta --record`). CPU (per-ISA modules), glibc 2.35+ (Ubuntu 22.04, Debian 12, Fedora 36+) and ALSA. |
+| **macOS arm64** | `Dicta-0.5.0-macOS-arm64.tar.gz` | ~3.2 MiB | Terminal CLI (`dicta --record`). Apple Silicon, Metal with CPU fallback. |
+
+### Windows x64 (tray app)
+
+1. Download **Dicta-0.5.0-Setup.exe** from the [latest release](https://github.com/dean6609/dicta/releases/latest).
+2. Run it and choose a speech model. **Parakeet Ultra Q8_0** is selected by default and you can switch later from the tray.
+3. Open any app and press **Ctrl + Space**.
+
+Setup downloads the chosen model once (~706 MiB for Parakeet Ultra) and checks its SHA-256 hash. No administrator rights are needed, and settings and models survive updates and uninstalls.
+
+### Linux x64 and macOS arm64 (CLI)
+
+1. Download **Dicta-0.5.0-Linux-x64.tar.gz** or **Dicta-0.5.0-macOS-arm64.tar.gz** from the [latest release](https://github.com/dean6609/dicta/releases/latest).
+2. Unpack it and run the per-user installer. It installs into `~/.local` and offers to download the recommended model:
+
+   ```sh
+   tar -xzf Dicta-*.tar.gz
+   ./Dicta-*/install.sh
+   ```
+
+3. Record and send the output where you want it:
+
+   ```sh
+   dicta --record                    # print text to stdout
+   dicta --record | wl-copy          # Wayland clipboard
+   dicta --record | xclip -sel clip  # X11 clipboard
+   dicta --record | pbcopy           # macOS clipboard
+   ```
+
+`install.sh --uninstall` removes the program and keeps settings and models. Use `--prefix DIR` to install somewhere else. Other Linux or macOS architectures can [build from source](CONTRIBUTING.md#build-on-linux-or-macos).
+
+> [!NOTE]
+> Packages are not code-signed yet. On Windows, SmartScreen may show a warning; choose **More info -> Run anyway** or [build it yourself](CONTRIBUTING.md). On macOS, `install.sh` clears the download quarantine flag on its own copy.
+>
+> Upgrading from **Dictado Lite**? Dicta automatically migrates your `settings.json`, `replacements.txt` and cached `.gguf` models from the previous Dictado Lite folder without deleting your old files or re-downloading models. On Windows, Setup also cleans up the old manifest-owned program files and moves Start with Windows over to Dicta.
+
+## Speech models
+
+No model weights are bundled in any package. Models are downloaded on demand from a local catalog of **78 ASR models covering 104 languages** in GGUF format (`transcribe.cpp 0.6.0`), starting at 34 MiB. Each catalog entry uses its default quantization (`Q8_0` for the recommended models below).
+
+<img src="docs/images/models-overview.svg" alt="Recommended speech models compared by Q8_0 download size, supported languages, parameter count and license: Parakeet Ultra, Cohere Transcribe 2 Nano, Qwen3-ASR 0.6B, Whisper Large v3 Turbo and Cohere Transcribe 2." width="100%">
+
+| Model | Default size | Params | Languages | License | Good fit for |
+| --- | --- | --- | --- | --- | --- |
+| **Parakeet Ultra** *(default)* | `Q8_0` · 706 MiB | 627M | 25 | CC BY 4.0 | General dictation in European languages, including noise and longer clips |
+| **Cohere Transcribe 2 Nano** | `Q8_0` · 503 MiB | 456M | 14 | Apache-2.0 | Fastest recommended option with automatic language detection |
+| **Qwen3-ASR 0.6B** | `Q8_0` · 811 MiB | 782M | 30 | Apache-2.0 | Mixed Spanish and English terms plus Chinese, Cantonese and Asian languages (~2x Parakeet CPU time) |
+| **Whisper Large v3 Turbo** | `Q8_0` · 845 MiB | 809M | 100 | MIT | Broadest language coverage (100 languages); best with a GPU |
+| **Cohere Transcribe 2** *(catalog)* | `Q8_0` · 2,243 MiB | 2.1B | 14 | Apache-2.0 | Mixed-language dictation when you have a capable GPU |
+
+Smaller models such as Moonshine (from 34 MiB) are available in the catalog (`dicta --download-model <catalog-key>` on CLI or the Models picker on Windows). See [docs/models.md](docs/models.md) for catalog details and per-model licensing.
 
 ## Pauses, punctuation and your own words
 
-Speech models close a sentence whenever you pause. Cleanup (on by default in
-the tray menu) keeps one mark per pause, drops marks before the first word and
-rejoins a sentence that was split before a connecting word such as *y*,
-*porque*, *and* or *because*.
+Speech models close a sentence whenever you pause. Cleanup (on by default; pass `--raw` on CLI or toggle it in the Windows tray) keeps one mark per pause, drops marks before the first word and rejoins a sentence split before a connecting word such as *y*, *porque*, *and* or *because*. Text that looks like code is left alone.
 
-English names and technical terms inside Spanish speech are often spelled the
-way they sound. Teach the app your words: create `replacements.txt` next to
-the settings (`%LOCALAPPDATA%\DictadoLite` on Windows; [other
-systems](docs/architecture.md#installation-and-settings)) with one line per
-phrase, and the recognized phrase is replaced whole-word, case-insensitively:
+English names and technical terms inside Spanish speech are often spelled the way they sound. To fix recurring terms, create `replacements.txt` in your data folder (`%LOCALAPPDATA%\Dicta` on Windows, `~/Library/Application Support/Dicta` on macOS or `~/.local/share/dicta` on Linux) with one entry per line. Matches are whole-word and case-insensitive, and the word list is applied when cleanup is enabled:
 
 ```text
 # heard = written
@@ -71,58 +103,59 @@ hit have = GitHub
 pul request = pull request
 ```
 
-If you mix Spanish and English often, switch to **Qwen3-ASR 0.6B** from the
-tray: in our tests it kept English terms (*deploy*, *staging*, *pull request*)
-and did not split sentences at pauses, at about twice the recognition time of
-Parakeet on the CPU. **Cohere Transcribe 2 Nano** is faster, detects the
-language automatically and covers 14 languages; the larger **Cohere Transcribe 2**
-handles mixed-language speech better on a capable GPU. Whisper detects many
-more languages.
+If you mix Spanish and English often, try **Qwen3-ASR 0.6B**. In our tests it kept English terms (*deploy*, *staging*, *pull request*) and did not split sentences at pauses, at roughly twice the CPU time of Parakeet. **Cohere Transcribe 2** is another option for mixed speech if you have a capable GPU.
 
-## Linux and macOS
+## Privacy and architecture
 
-On Linux and macOS Dictado Lite is a terminal tool: `dictado-lite --record`
-records from the microphone until you press Enter, recognizes locally and
-prints the text, so you can pipe it into `wl-copy`, `xclip` or `pbcopy`. The
-tray application, the global shortcut and typing into other apps are Windows
-only.
+<img src="docs/images/architecture.svg" alt="Local data flow: microphone capture in RAM, local recognition with transcribe.cpp 0.6.0 and ggml, mechanical cleanup and safe output stay on your machine, separate from the one-time SHA-256 verified HTTPS model download." width="100%">
 
-1. Download **Dictado-Lite-0.4.0-Linux-x64.tar.gz** or
-   **Dictado-Lite-0.4.0-macOS-arm64.tar.gz** (Apple Silicon) from the
-   [latest release](https://github.com/dean6609/dictado-lite/releases/latest).
-2. Unpack it and run the installer. It installs for your user only, in
-   `~/.local`, and offers to download the recommended model:
+- **Audio stays in RAM:** microphone input is resampled to 16 kHz mono in memory and discarded after recognition. No audio or transcripts are saved.
+- **No telemetry:** the network is only touched when you download a model, and each download is verified against its expected byte size and SHA-256 hash.
+- **Careful output:** on Windows, Dicta checks that the target window did not change, waits for modifier keys to be released, restores the clipboard only while still owned by the app and keeps failed inserts so you can copy them manually. On Linux and macOS, Dicta prints plain text to `stdout` and never touches other windows.
 
-   ```sh
-   tar -xzf Dictado-Lite-*.tar.gz
-   ./Dictado-Lite-*/install.sh
-   ```
+See [docs/architecture.md](docs/architecture.md) for the module layout, threading and per-OS data folders.
 
-3. Run `dictado-lite --record`, speak and press Enter.
+## FAQ
 
-`install.sh --uninstall` removes the program and keeps settings and models;
-`--prefix DIR` installs elsewhere. Linux needs x86-64 with glibc 2.35 or newer
-(Ubuntu 22.04, Debian 12, Fedora 36 and later) and ALSA, which desktop
-distributions include; recognition runs on the CPU. macOS uses Metal. The
-macOS binary is not signed with an Apple developer ID, so the installer clears
-the download quarantine flag on its own copy. Other systems and processors can
-[build it themselves](CONTRIBUTING.md#build-on-linux-or-macos).
+<details>
+<summary><strong>Does it send my voice or text to any server?</strong></summary>
+
+No. Recognition runs locally with `transcribe.cpp` and `ggml`. The only network request is downloading a speech model when you ask for one.
+
+</details>
+
+<details>
+<summary><strong>Do I need a GPU?</strong></summary>
+
+No. All recommended models run on the CPU. A Vulkan GPU on Windows or Apple Silicon Metal on macOS speeds things up automatically, and any GPU failure falls back to the CPU.
+
+</details>
+
+<details>
+<summary><strong>Why does Windows SmartScreen warn about the installer (or macOS quarantine the archive)?</strong></summary>
+
+Packages are not code-signed yet. You can inspect the build workflow in `.github/workflows/native.yml` or build the same binaries locally with the steps in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+</details>
+
+<details>
+<summary><strong>How is Dicta related to Handy and Dictado Lite?</strong></summary>
+
+Dicta is the new name for **Dictado Lite** starting with 0.5.0. It is an independent, reduced derivative of [Handy](https://github.com/cjpais/Handy) v0.9.8, rewritten as a native Rust and C++ app with no web runtime, and adapts Handy's MIT-licensed ASR model catalog. Handy installations, settings and model caches are completely separate.
+
+</details>
 
 ## Build it yourself
 
-Clone the repository and build everything on your own computer — no special
-access or cloud service required. [CONTRIBUTING.md](CONTRIBUTING.md) has the
-commands, and the [architecture map](docs/architecture.md) explains how the
-pieces fit. Coding assistants should start with [AGENTS.md](AGENTS.md).
+Clone the repo and build everything on your own machine. No private services or accounts are required; the build only downloads the public crates and toolchains it needs.
+
+- [CONTRIBUTING.md](CONTRIBUTING.md): build steps and checks for Windows, Linux and macOS
+- [docs/architecture.md](docs/architecture.md): modules, threads and data flow
+- [docs/models.md](docs/models.md): model metadata, recommendations and licenses
+- [AGENTS.md](AGENTS.md): project intentions and guide for coding assistants
 
 ## License and credits
 
-Application code is [MIT licensed](LICENSE) and derived from
-[Handy](https://github.com/cjpais/Handy), using the native transcribe.cpp / ggml
-engine. Original attribution is kept in [NOTICE](NOTICE) and the
-[third-party notices](THIRD_PARTY_NOTICES.md).
+Application code is [MIT licensed](LICENSE) and derived from [Handy](https://github.com/cjpais/Handy), using the native `transcribe.cpp` / `ggml` engine. Original attribution is kept in [NOTICE](NOTICE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-Speech models are downloaded separately and keep their own licenses. The
-recommended Moondream Parakeet Ultra model is a post-trained derivative of
-NVIDIA Parakeet TDT 0.6B v3, CC BY 4.0, converted to GGUF by handy-computer. No
-model weights are included in the installer.
+Speech models are downloaded separately and keep their own licenses. The recommended Moondream **Parakeet Ultra** model is a post-trained derivative of NVIDIA Parakeet TDT 0.6B v3 (CC BY 4.0), converted to GGUF by `handy-computer`. No model weights are included in any package.

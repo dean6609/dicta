@@ -16,12 +16,14 @@ use windows::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 const RUN: windows::core::PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
+const RUN_VALUE: windows::core::PCWSTR = w!("Dicta");
+const LEGACY_RUN_VALUE: windows::core::PCWSTR = w!("DictadoLite");
 pub fn autostart() -> bool {
     unsafe {
         RegGetValueW(
             HKEY_CURRENT_USER,
             RUN,
-            w!("DictadoLite"),
+            RUN_VALUE,
             RRF_RT_REG_SZ,
             None,
             None,
@@ -54,15 +56,17 @@ pub fn set_autostart(enabled: bool) -> Result<(), String> {
         let result = if let Some(command) = command {
             let bytes =
                 std::slice::from_raw_parts(command.as_ptr().cast::<u8>(), command.len() * 2);
-            RegSetValueExW(key, w!("DictadoLite"), None, REG_SZ, Some(bytes)).ok()
+            RegSetValueExW(key, RUN_VALUE, None, REG_SZ, Some(bytes)).ok()
         } else {
-            let result = RegDeleteValueW(key, w!("DictadoLite"));
+            let result = RegDeleteValueW(key, RUN_VALUE);
             if result == ERROR_FILE_NOT_FOUND {
                 Ok(())
             } else {
                 result.ok()
             }
         };
+        // Never leave the legacy Dictado Lite autostart entry active alongside Dicta.
+        let _ = RegDeleteValueW(key, LEGACY_RUN_VALUE);
         let _ = RegCloseKey(key);
         result.map_err(|e| e.to_string())
     }
@@ -245,14 +249,14 @@ pub fn shortcut(config: &Config) -> Result<Option<(u16, u8)>, String> {
         let instance = HINSTANCE(GetModuleHandleW(None).map_err(|e| e.to_string())?.0);
         RegisterClassW(&WNDCLASSW {
             hInstance: instance,
-            lpszClassName: w!("DictadoShortcut"),
+            lpszClassName: w!("DictaShortcut"),
             lpfnWndProc: Some(procedure),
             hbrBackground: GetSysColorBrush(COLOR_BTNFACE),
             ..Default::default()
         });
         let hwnd = CreateWindowExW(
             WS_EX_DLGMODALFRAME,
-            w!("DictadoShortcut"),
+            w!("DictaShortcut"),
             windows::core::PCWSTR(wide(text("Cambiar atajo", "Change shortcut")).as_ptr()),
             WS_CAPTION | WS_SYSMENU,
             CW_USEDEFAULT,

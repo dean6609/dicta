@@ -109,7 +109,7 @@ impl Overlay {
             RegisterClassW(&WNDCLASSW {
                 lpfnWndProc: Some(procedure),
                 hInstance: instance,
-                lpszClassName: w!("DictadoMicroPill"),
+                lpszClassName: w!("DictaMicroPill"),
                 hCursor: LoadCursorW(None, IDC_ARROW)?,
                 ..Default::default()
             });
@@ -121,8 +121,8 @@ impl Overlay {
                 }) | WS_EX_TOPMOST
                     | WS_EX_LAYERED
                     | WS_EX_TRANSPARENT,
-                w!("DictadoMicroPill"),
-                w!("Dictado Lite"),
+                w!("DictaMicroPill"),
+                w!("Dicta"),
                 WS_POPUP,
                 0,
                 0,
@@ -172,7 +172,7 @@ impl Overlay {
         self.view = View::Listening;
         self.levels = [0.0; 9];
         self.started = Instant::now();
-        self.name(text("Dictado Lite: escuchando", "Dictado Lite: listening"));
+        self.name(text("Dicta: escuchando", "Dicta: listening"));
         self.layout()?;
         self.advance([0.0; 9])?;
         Ok(())
@@ -180,10 +180,7 @@ impl Overlay {
     pub fn processing(&mut self) -> windows::core::Result<()> {
         self.view = View::Processing;
         self.started = Instant::now();
-        self.name(text(
-            "Dictado Lite: reconociendo",
-            "Dictado Lite: recognizing",
-        ));
+        self.name(text("Dicta: reconociendo", "Dicta: recognizing"));
         self.advance([0.0; 9])?;
         Ok(())
     }
@@ -191,10 +188,7 @@ impl Overlay {
         self.target = target;
         self.view = View::Processing;
         self.started = Instant::now();
-        self.name(text(
-            "Dictado Lite: reconociendo",
-            "Dictado Lite: recognizing",
-        ));
+        self.name(text("Dicta: reconociendo", "Dicta: recognizing"));
         self.layout()?;
         self.advance([0.0; 9])?;
         Ok(())
@@ -202,10 +196,7 @@ impl Overlay {
     pub fn success(&mut self) -> windows::core::Result<()> {
         self.view = View::Success;
         self.started = Instant::now();
-        self.name(text(
-            "Dictado Lite: texto insertado",
-            "Dictado Lite: text inserted",
-        ));
+        self.name(text("Dicta: texto insertado", "Dicta: text inserted"));
         self.advance([0.0; 9])?;
         Ok(())
     }
@@ -218,7 +209,7 @@ impl Overlay {
         self.target = target;
         self.view = View::Error(message.into(), recoverable);
         self.name(&format!(
-            "Dictado Lite: {message} {}",
+            "Dicta: {message} {}",
             text(
                 "Acciones disponibles también en la bandeja.",
                 "Actions are also available in the tray."

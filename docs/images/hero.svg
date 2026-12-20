@@ -1,57 +1,91 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="440" viewBox="0 0 1200 440" role="img" aria-labelledby="title description">
-  <title id="title">Dictado Lite</title>
-  <desc id="description">Speak. Press. Keep writing. Graphite artwork with the application's pill geometry, pearl light and nine microphone bars.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="470" viewBox="0 0 1200 470" role="img" aria-labelledby="title description">
+  <title id="title">Dicta: local voice typing for Windows, Linux and macOS</title>
+  <desc id="description">Banner for Dicta showing the native indicator pill with microphone bars, title, multiplatform tagline and four core facts: offline privacy, Rust and transcribe.cpp 0.6 engine, 78 local GGUF models, and Windows, Linux and macOS support.</desc>
   <defs>
-    <linearGradient id="background" x1="0" y1="0" x2="0" y2="1">
-      <stop stop-color="#202226"/><stop offset="1" stop-color="#0C0D10"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#202226"/>
+      <stop offset="100%" stop-color="#0C0D10"/>
     </linearGradient>
-    <radialGradient id="ambient">
-      <stop stop-color="#D4DEF2" stop-opacity=".06"/><stop offset="1" stop-color="#D4DEF2" stop-opacity="0"/>
+    <radialGradient id="ambient" cx="50%" cy="18%" r="55%">
+      <stop offset="0%" stop-color="#BAB8FF" stop-opacity=".11"/>
+      <stop offset="45%" stop-color="#73D4F5" stop-opacity=".04"/>
+      <stop offset="100%" stop-color="#D4DEF2" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="pillBody" x1="0" y1="0" x2="0" y2="1">
-      <stop stop-color="#202226"/><stop offset="1" stop-color="#0C0D10"/>
+      <stop offset="0%" stop-color="#25282E"/>
+      <stop offset="100%" stop-color="#0E1014"/>
     </linearGradient>
     <radialGradient id="glow">
-      <stop stop-color="#BAB8FF" stop-opacity=".25"/>
-      <stop offset=".42" stop-color="#73D4F5" stop-opacity=".07"/>
-      <stop offset="1" stop-color="#8CB3F2" stop-opacity="0"/>
+      <stop offset="0%" stop-color="#BAB8FF" stop-opacity=".48"/>
+      <stop offset="42%" stop-color="#73D4F5" stop-opacity=".15"/>
+      <stop offset="100%" stop-color="#8CB3F2" stop-opacity="0"/>
     </radialGradient>
     <radialGradient id="pearl">
-      <stop stop-color="#FFFFFF"/>
-      <stop offset=".45" stop-color="#E0F5FF"/>
-      <stop offset="1" stop-color="#A3B8ED"/>
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="45%" stop-color="#E0F5FF"/>
+      <stop offset="100%" stop-color="#A3B8ED"/>
     </radialGradient>
+    <linearGradient id="divider" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#D1D9ED" stop-opacity="0"/>
+      <stop offset="20%" stop-color="#D1D9ED" stop-opacity=".18"/>
+      <stop offset="80%" stop-color="#D1D9ED" stop-opacity=".18"/>
+      <stop offset="100%" stop-color="#D1D9ED" stop-opacity="0"/>
+    </linearGradient>
   </defs>
-  <rect width="1200" height="440" rx="24" fill="url(#background)"/>
-  <ellipse cx="600" cy="95" rx="460" ry="260" fill="url(#ambient)"/>
-  <rect x=".5" y=".5" width="1199" height="439" rx="23.5" fill="none" stroke="#D1D9ED" stroke-opacity=".14"/>
-  <!-- Same 112 x 34 geometry and color stops as the native indicator. -->
-  <g transform="translate(488 55) scale(2)">
-    <rect x="-2" y="2" width="116" height="38" rx="19" fill="#000000" opacity=".16"/>
-    <rect width="112" height="34" rx="17" fill="url(#pillBody)" stroke="#D1D9ED" stroke-opacity=".14" stroke-width=".7"/>
+
+  <rect width="1200" height="470" rx="24" fill="url(#bg)"/>
+  <rect width="1200" height="470" rx="24" fill="url(#ambient)"/>
+  <rect x=".5" y=".5" width="1199" height="469" rx="23.5" fill="none" stroke="#D1D9ED" stroke-opacity=".15"/>
+
+  <g fill="#D4DEF2" opacity=".08">
+    <circle cx="56" cy="48" r="1.5"/><circle cx="80" cy="48" r="1.5"/><circle cx="104" cy="48" r="1.5"/>
+    <circle cx="56" cy="72" r="1.5"/><circle cx="80" cy="72" r="1.5"/><circle cx="104" cy="72" r="1.5"/>
+    <circle cx="1096" cy="48" r="1.5"/><circle cx="1120" cy="48" r="1.5"/><circle cx="1144" cy="48" r="1.5"/>
+    <circle cx="1096" cy="72" r="1.5"/><circle cx="1120" cy="72" r="1.5"/><circle cx="1144" cy="72" r="1.5"/>
+  </g>
+
+  <g transform="translate(488 46) scale(2)">
+    <rect x="-2" y="2.5" width="116" height="38" rx="19" fill="#000000" opacity=".28"/>
+    <rect width="112" height="34" rx="17" fill="url(#pillBody)" stroke="#D1D9ED" stroke-opacity=".22" stroke-width=".75"/>
     <circle cx="25" cy="17" r="15" fill="url(#glow)"/>
-    <circle cx="25" cy="17" r="3.2" fill="url(#pearl)"/>
-    <g fill="#D4DEF2" opacity=".9">
-      <rect x="45" y="15.7" width="2.2" height="2.6" rx="1.1"/>
-      <rect x="49.5" y="15.7" width="2.2" height="2.6" rx="1.1"/>
-      <rect x="54" y="15.7" width="2.2" height="2.6" rx="1.1"/>
-      <rect x="58.5" y="15.7" width="2.2" height="2.6" rx="1.1"/>
-      <rect x="63" y="15.7" width="2.2" height="2.6" rx="1.1"/>
-      <rect x="67.5" y="15.7" width="2.2" height="2.6" rx="1.1"/>
-      <rect x="72" y="15.7" width="2.2" height="2.6" rx="1.1"/>
-      <rect x="76.5" y="15.7" width="2.2" height="2.6" rx="1.1"/>
-      <rect x="81" y="15.7" width="2.2" height="2.6" rx="1.1"/>
+    <circle cx="25" cy="17" r="3.4" fill="url(#pearl)"/>
+    <g fill="#D4DEF2" opacity=".92">
+      <rect x="45" y="14.6" width="2.2" height="4.8" rx="1.1"/>
+      <rect x="49.5" y="12.2" width="2.2" height="9.6" rx="1.1"/>
+      <rect x="54" y="9.2" width="2.2" height="15.6" rx="1.1"/>
+      <rect x="58.5" y="11" width="2.2" height="12" rx="1.1"/>
+      <rect x="63" y="7.8" width="2.2" height="18.4" rx="1.1"/>
+      <rect x="67.5" y="10.2" width="2.2" height="13.6" rx="1.1"/>
+      <rect x="72" y="12.6" width="2.2" height="8.8" rx="1.1"/>
+      <rect x="76.5" y="11.4" width="2.2" height="11.2" rx="1.1"/>
+      <rect x="81" y="14.6" width="2.2" height="4.8" rx="1.1"/>
     </g>
   </g>
-  <g text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif">
-    <text x="600" y="167" font-size="12" letter-spacing="3.2" fill="#AEB8CA">LOCAL DICTATION FOR WINDOWS</text>
-    <text x="600" y="246" font-size="72" font-weight="600" letter-spacing="-2.5" fill="#E8EDFA">Dictado Lite</text>
-    <text x="600" y="297" font-size="26" fill="#B9C0CD">Speak. Press. Keep writing.</text>
-    <path d="M310 343H890" stroke="#D1D9ED" stroke-opacity=".14"/>
-    <g font-size="11" letter-spacing="1.8" fill="#97A0B3">
-      <text x="390" y="378">NO ACCOUNT</text>
-      <text x="600" y="378">OFFLINE RECOGNITION</text>
-      <text x="824" y="378">YOUR OWN SHORTCUT</text>
-    </g>
+
+  <g text-anchor="middle" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif">
+    <text x="600" y="154" font-size="12" font-weight="600" letter-spacing="3.2" fill="#A3B8ED">LOCAL VOICE TYPING</text>
+    <text x="600" y="236" font-size="80" font-weight="700" letter-spacing="-2.6" fill="#E8EDFA">Dicta</text>
+    <text x="600" y="284" font-size="24" font-weight="400" fill="#C4CCD9">Local voice typing for Windows, Linux and macOS.</text>
+    <text x="600" y="318" font-size="15" fill="#97A0B3">Tray app with Ctrl+Space on Windows. Terminal command on Linux and macOS.</text>
+  </g>
+
+  <rect x="140" y="352" width="920" height="1" fill="url(#divider)"/>
+
+  <g font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="13" font-weight="500">
+    <rect x="92" y="382" width="234" height="42" rx="21" fill="#FFFFFF" fill-opacity=".035" stroke="#D1D9ED" stroke-opacity=".14"/>
+    <circle cx="116" cy="403" r="4" fill="#6EE7B7"/>
+    <text x="130" y="408" fill="#DCE3F2">Offline and private</text>
+
+    <rect x="346" y="382" width="252" height="42" rx="21" fill="#FFFFFF" fill-opacity=".035" stroke="#D1D9ED" stroke-opacity=".14"/>
+    <circle cx="370" cy="403" r="4" fill="#BAB8FF"/>
+    <text x="384" y="408" fill="#DCE3F2">Rust + transcribe.cpp 0.6</text>
+
+    <rect x="618" y="382" width="242" height="42" rx="21" fill="#FFFFFF" fill-opacity=".035" stroke="#D1D9ED" stroke-opacity=".14"/>
+    <circle cx="642" cy="403" r="4" fill="#73D4F5"/>
+    <text x="656" y="408" fill="#DCE3F2">78 local GGUF models</text>
+
+    <rect x="880" y="382" width="228" height="42" rx="21" fill="#FFFFFF" fill-opacity=".035" stroke="#D1D9ED" stroke-opacity=".14"/>
+    <circle cx="904" cy="403" r="4" fill="#A3B8ED"/>
+    <text x="918" y="408" fill="#DCE3F2">Windows, Linux, macOS</text>
   </g>
 </svg>

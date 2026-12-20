@@ -45,7 +45,7 @@ fn winhttp(path: &str, sink: &mut dyn FnMut(&[u8]) -> Result<()>) -> Result<()> 
     let url: Vec<u16> = path.encode_utf16().chain(Some(0)).collect();
     unsafe {
         let session = Internet::new(WinHttpOpen(
-            w!("DictadoLite"),
+            w!("Dicta"),
             WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
             PCWSTR::null(),
             PCWSTR::null(),
@@ -114,7 +114,7 @@ fn curl(path: &str, sink: &mut dyn FnMut(&[u8]) -> Result<()>) -> Result<()> {
             "--speed-time",
             "15",
             "--user-agent",
-            "DictadoLite",
+            "Dicta",
             "--output",
             "-",
         ])

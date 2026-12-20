@@ -15,7 +15,7 @@ pub fn window(tag: &str, hwnd: HWND) {
     }
 }
 fn append(value: serde_json::Value) {
-    if let Some(path) = std::env::var_os("DICTADO_UI_TRACE") {
+    if let Some(path) = std::env::var_os("DICTA_UI_TRACE") {
         if let Ok(mut file) = std::fs::OpenOptions::new()
             .create(true)
             .append(true)

@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="560" viewBox="0 0 1200 560" role="img" aria-labelledby="title description">
+  <title id="title">Recommended local speech models in Dicta</title>
+  <desc id="description">Comparison of Dicta recommended models using verified catalog.json default Q8_0 sizes, parameter counts, supported language counts, and licenses: Parakeet Ultra (706 MiB, 25 languages, 627M, CC BY 4.0), Cohere Transcribe 2 Nano (503 MiB, 14 languages, 456M, Apache-2.0), Qwen3-ASR 0.6B (811 MiB, 30 languages, 782M, Apache-2.0), Whisper Large v3 Turbo (845 MiB, 100 languages, 809M, MIT), and optional GPU pick Cohere Transcribe 2 (2,243 MiB, 14 languages, 2.1B, Apache-2.0).</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#202226"/>
+      <stop offset="100%" stop-color="#0C0D10"/>
+    </linearGradient>
+    <linearGradient id="barBlue" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#73D4F5"/>
+      <stop offset="100%" stop-color="#A3B8ED"/>
+    </linearGradient>
+    <linearGradient id="barLav" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#BAB8FF"/>
+      <stop offset="100%" stop-color="#73D4F5"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="560" rx="24" fill="url(#bg)"/>
+  <rect x=".5" y=".5" width="1199" height="559" rx="23.5" fill="none" stroke="#D1D9ED" stroke-opacity=".15"/>
+
+  <g font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif">
+    <text x="40" y="44" font-size="11.5" font-weight="600" letter-spacing="2.4" fill="#A3B8ED">LOCAL MODEL CATALOG · TRANSCRIBE.CPP 0.6.0</text>
+    <text x="40" y="76" font-size="26" font-weight="700" fill="#E8EDFA">Recommended speech models (default Q8_0)</text>
+    <rect x="852" y="42" width="308" height="32" rx="16" fill="#FFFFFF" fill-opacity=".04" stroke="#D1D9ED" stroke-opacity=".14"/>
+    <text x="1006" y="63" text-anchor="middle" font-size="12.5" font-weight="500" fill="#C4CCD9">78 ASR Models · 104 Languages · From 34 MiB</text>
+  </g>
+
+  <g font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="11" font-weight="600" letter-spacing="1.6" fill="#8B94A6">
+    <text x="56" y="114">MODEL &amp; BEST FIT</text>
+    <text x="504" y="114">DEFAULT SIZE (Q8_0)</text>
+    <text x="794" y="114">LANGUAGES</text>
+    <text x="1014" y="114">PARAMS &amp; LICENSE</text>
+  </g>
+
+  <g font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif">
+    <!-- Row 1: Parakeet Ultra (Default) -->
+    <g transform="translate(36 126)">
+      <rect width="1128" height="72" rx="14" fill="#BAB8FF" fill-opacity=".06" stroke="#BAB8FF" stroke-opacity=".35"/>
+      <text x="20" y="31" font-size="16.5" font-weight="700" fill="#E8EDFA">Parakeet Ultra</text>
+      <rect x="156" y="15" width="70" height="20" rx="10" fill="#BAB8FF" fill-opacity=".2"/>
+      <text x="191" y="29" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1" fill="#D9D7FF">DEFAULT</text>
+      <text x="20" y="54" font-size="12.5" fill="#B9C0CD">General dictation in 25 European languages · noise &amp; long clips</text>
+      <rect x="468" y="28" width="190" height="10" rx="5" fill="#FFFFFF" fill-opacity=".07"/>
+      <rect x="468" y="28" width="60" height="10" rx="5" fill="url(#barLav)"/>
+      <text x="670" y="38" font-size="13.5" font-weight="600" fill="#E8EDFA">706 MiB</text>
+      <rect x="758" y="28" width="124" height="10" rx="5" fill="#FFFFFF" fill-opacity=".07"/>
+      <rect x="758" y="28" width="31" height="10" rx="5" fill="#6EE7B7"/>
+      <text x="894" y="38" font-size="13.5" font-weight="600" fill="#E8EDFA">25</text>
+      <text x="978" y="31" font-size="13.5" font-weight="600" fill="#DCE3F2">627M params</text>
+      <text x="978" y="52" font-size="12" fill="#97A0B3">CC BY 4.0</text>
+    </g>
+
+    <!-- Row 2: Cohere Transcribe 2 Nano -->
+    <g transform="translate(36 208)">
+      <rect width="1128" height="72" rx="14" fill="#FFFFFF" fill-opacity=".028" stroke="#D1D9ED" stroke-opacity=".11"/>
+      <text x="20" y="31" font-size="16.5" font-weight="600" fill="#E8EDFA">Cohere Transcribe 2 Nano</text>
+      <rect x="246" y="15" width="68" height="20" rx="10" fill="#6EE7B7" fill-opacity=".15"/>
+      <text x="280" y="29" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1" fill="#6EE7B7">FASTEST</text>
+      <text x="20" y="54" font-size="12.5" fill="#AEB8CA">Fastest recommended pick · automatic language detection</text>
+      <rect x="468" y="28" width="190" height="10" rx="5" fill="#FFFFFF" fill-opacity=".07"/>
+      <rect x="468" y="28" width="43" height="10" rx="5" fill="url(#barBlue)"/>
+      <text x="670" y="38" font-size="13.5" font-weight="600" fill="#E8EDFA">503 MiB</text>
+      <rect x="758" y="28" width="124" height="10" rx="5" fill="#FFFFFF" fill-opacity=".07"/>
+      <rect x="758" y="28" width="18" height="10" rx="5" fill="#6EE7B7"/>
+      <text x="894" y="38" font-size="13.5" font-weight="600" fill="#E8EDFA">14</text>
+      <text x="978" y="31" font-size="13.5" font-weight="600" fill="#DCE3F2">456M params</text>
+      <text x="978" y="52" font-size="12" fill="#97A0B3">Apache-2.0</text>
+    </g>
+
+    <!-- Row 3: Qwen3-ASR 0.6B -->
+    <g transform="translate(36 290)">
+      <rect width="1128" height="72" rx="14" fill="#FFFFFF" fill-opacity=".028" stroke="#D1D9ED" stroke-opacity=".11"/>
+      <text x="20" y="31" font-size="16.5" font-weight="600" fill="#E8EDFA">Qwen3-ASR 0.6B</text>
+      <rect x="172" y="15" width="94" height="20" rx="10" fill="#73D4F5" fill-opacity=".15"/>
+      <text x="219" y="29" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1" fill="#73D4F5">MIXED ES/EN</text>
+      <text x="20" y="54" font-size="12.5" fill="#AEB8CA">Keeps English terms inside Spanish &amp; Asian languages (~2x CPU time)</text>
+      <rect x="468" y="28" width="190" height="10" rx="5" fill="#FFFFFF" fill-opacity=".07"/>
+      <rect x="468" y="28" width="69" height="10" rx="5" fill="url(#barBlue)"/>
+      <text x="670" y="38" font-size="13.5" font-weight="600" fill="#E8EDFA">811 MiB</text>
+      <rect x="758" y="28" width="124" height="10" rx="5" fill="#FFFFFF" fill-opacity=".07"/>
+      <rect x="758" y="28" width="37" height="10" rx="5" fill="#6EE7B7"/>
+      <text x="894" y="38" font-size="13.5" font-weight="600" fill="#E8EDFA">30</text>
+      <text x="978" y="31" font-size="13.5" font-weight="600" fill="#DCE3F2">782M params</text>
+      <text x="978" y="52" font-size="12" fill="#97A0B3">Apache-2.0</text>
+    </g>
+
+    <!-- Row 4: Whisper Large v3 Turbo -->
+    <g transform="translate(36 372)">
+      <rect width="1128" height="72" rx="14" fill="#FFFFFF" fill-opacity=".028" stroke="#D1D9ED" stroke-opacity=".11"/>
+      <text x="20" y="31" font-size="16.5" font-weight="600" fill="#E8EDFA">Whisper Large v3 Turbo</text>
+      <rect x="228" y="15" width="96" height="20" rx="10" fill="#A3B8ED" fill-opacity=".16"/>
+      <text x="276" y="29" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1" fill="#C8D6F7">100 LANGS</text>
+      <text x="20" y="54" font-size="12.5" fill="#AEB8CA">Broadest multilingual coverage across 100 languages · best with GPU</text>
+      <rect x="468" y="28" width="190" height="10" rx="5" fill="#FFFFFF" fill-opacity=".07"/>
+      <rect x="468" y="28" width="72" height="10" rx="5" fill="url(#barBlue)"/>
+      <text x="670" y="38" font-size="13.5" font-weight="600" fill="#E8EDFA">845 MiB</text>
+      <rect x="758" y="28" width="124" height="10" rx="5" fill="#FFFFFF" fill-opacity=".07"/>
+      <rect x="758" y="28" width="124" height="10" rx="5" fill="#6EE7B7"/>
+      <text x="894" y="38" font-size="13.5" font-weight="600" fill="#E8EDFA">100</text>
+      <text x="978" y="31" font-size="13.5" font-weight="600" fill="#DCE3F2">809M params</text>
+      <text x="978" y="52" font-size="12" fill="#97A0B3">MIT</text>
+    </g>
+
+    <!-- Row 5: Cohere Transcribe 2 (Optional GPU pick from catalog) -->
+    <g transform="translate(36 454)">
+      <rect width="1128" height="62" rx="14" fill="#FFFFFF" fill-opacity=".015" stroke="#D1D9ED" stroke-opacity=".14" stroke-dasharray="4 4"/>
+      <text x="20" y="27" font-size="15" font-weight="600" fill="#DCE3F2">Cohere Transcribe 2</text>
+      <rect x="192" y="12" width="78" height="19" rx="9.5" fill="#FCD34D" fill-opacity=".14"/>
+      <text x="231" y="25" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1" fill="#FCD34D">GPU PICK</text>
+      <text x="20" y="48" font-size="12" fill="#97A0B3">Catalog option · stronger mixed-language speech on a capable GPU</text>
+      <rect x="468" y="25" width="190" height="9" rx="4.5" fill="#FFFFFF" fill-opacity=".07"/>
+      <rect x="468" y="25" width="190" height="9" rx="4.5" fill="#FCD34D" fill-opacity=".75"/>
+      <text x="670" y="34" font-size="13" font-weight="600" fill="#DCE3F2">2,243 MiB</text>
+      <rect x="758" y="25" width="124" height="9" rx="4.5" fill="#FFFFFF" fill-opacity=".07"/>
+      <rect x="758" y="25" width="18" height="9" rx="4.5" fill="#6EE7B7" fill-opacity=".75"/>
+      <text x="894" y="34" font-size="13" font-weight="600" fill="#DCE3F2">14</text>
+      <text x="978" y="27" font-size="13" font-weight="600" fill="#C4CCD9">2.1B params</text>
+      <text x="978" y="46" font-size="11.5" fill="#97A0B3">Apache-2.0</text>
+    </g>
+  </g>
+
+  <text x="600" y="542" text-anchor="middle" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="12" fill="#8B94A6">Source: models/catalog.json &amp; docs/models.md · Smaller models such as Moonshine (from 34 MiB) are in the catalog · Weights keep their own licenses</text>
+</svg>

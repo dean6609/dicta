@@ -1,6 +1,6 @@
 #!/bin/sh
 # Build the Linux or macOS terminal binary and pack it, with its installer and
-# license notices, into artifacts/Dictado-Lite-<version>-<platform>.tar.gz.
+# license notices, into artifacts/Dicta-<version>-<platform>.tar.gz.
 # Runs on the system it packages; no model weights are included.
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -16,7 +16,7 @@ Darwin-x86_64) platform=macOS-x64 ;;
     exit 1
     ;;
 esac
-name="Dictado-Lite-$version-$platform"
+name="Dicta-$version-$platform"
 stage="artifacts/$name"
 # A separate target folder keeps these flags from rebuilding the everyday one.
 target="target/package"
@@ -31,7 +31,7 @@ Linux-*)
     # set tier, chosen at run time, so one package is fast on new processors
     # and still runs on old ones. The binary finds them in its lib folder.
     TRANSCRIBE_CMAKE_ARGS="$cmake_args" RUSTFLAGS='-C link-arg=-Wl,-rpath,$ORIGIN/lib' \
-        cargo build --locked --release --bin dictado-lite --target-dir "$target" \
+        cargo build --locked --release --bin dicta --target-dir "$target" \
         --features transcribe-cpp-sys/dynamic-backends
     # The installed lib folder holds the engine libraries and the CPU modules.
     engine=$(dirname "$(ls -t "$target"/release/build/transcribe-cpp-sys-*/out/lib/transcribe-link.json | head -n 1)")
@@ -41,12 +41,12 @@ Linux-*)
 macOS-*)
     # One static binary with the Metal backend embedded and CPU fallback.
     TRANSCRIBE_CMAKE_ARGS="$cmake_args" \
-        cargo build --locked --release --bin dictado-lite --target-dir "$target"
+        cargo build --locked --release --bin dicta --target-dir "$target"
     ;;
 esac
 
-cp "$target/release/dictado-lite" scripts/install.sh LICENSE NOTICE THIRD_PARTY_NOTICES.md "$stage/"
+cp "$target/release/dicta" scripts/install.sh LICENSE NOTICE THIRD_PARTY_NOTICES.md "$stage/"
 cp -R licenses "$stage/"
-chmod 755 "$stage/dictado-lite" "$stage/install.sh"
+chmod 755 "$stage/dicta" "$stage/install.sh"
 tar -C artifacts -czf "$stage.tar.gz" "$name"
 echo "$stage.tar.gz"

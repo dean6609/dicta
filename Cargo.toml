@@ -1,20 +1,20 @@
 [package]
-name = "dictado-lite"
-version = "0.4.0"
+name = "dicta"
+version = "0.5.0"
 edition = "2021"
 rust-version = "1.99"
 license = "MIT"
-description = "Local voice typing: native Windows app, terminal dictation on Linux and macOS"
+description = "Local voice typing for Windows, Linux and macOS"
 
 [lib]
 path = "native/lib.rs"
 
 [[bin]]
-name = "dictado-lite"
+name = "dicta"
 path = "native/main.rs"
 
 [[bin]]
-name = "dictado-setup"
+name = "dicta-setup"
 path = "native/setup/main.rs"
 
 [dependencies]

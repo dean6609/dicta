@@ -230,26 +230,36 @@ pub fn download(model: &Model, mut progress: impl FnMut(u64, u64) -> bool) -> Re
     Ok(dest)
 }
 
-/// A verified model left by an installer that still bundled weights.
-#[cfg(windows)]
+/// A verified model left by an earlier Dictado Lite data cache or bundled installer.
 fn legacy_copy(model: &Model) -> Result<Option<File>> {
-    let legacy = PathBuf::from(
-        std::env::var_os("LOCALAPPDATA")
-            .ok_or_else(|| Error::message("LOCALAPPDATA unavailable"))?,
-    )
-    .join("Programs/DictadoLite/models")
-    .join(&model.weights().filename);
-    if !model.ready(&legacy) {
-        return Ok(None);
+    let mut candidates = Vec::new();
+    if let Ok(legacy_dir) = crate::paths::legacy_data_dir() {
+        candidates.push(legacy_dir.join("models").join(format!(
+            "{}-{}",
+            &model.weights().sha256[..16],
+            model.weights().filename
+        )));
     }
-    crate::paths::no_link(&legacy)?;
-    if verify(&legacy, model.weights()).is_err() {
-        return Ok(None);
+    #[cfg(windows)]
+    if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+        candidates.push(
+            PathBuf::from(local)
+                .join("Programs/DictadoLite/models")
+                .join(&model.weights().filename),
+        );
     }
-    File::open(&legacy).map(Some).map_err(Error::message)
-}
-#[cfg(not(windows))]
-fn legacy_copy(_: &Model) -> Result<Option<File>> {
+    for legacy in candidates {
+        if !model.ready(&legacy) {
+            continue;
+        }
+        if crate::paths::no_link(&legacy).is_err() {
+            continue;
+        }
+        if verify(&legacy, model.weights()).is_err() {
+            continue;
+        }
+        return File::open(&legacy).map(Some).map_err(Error::message);
+    }
     Ok(None)
 }
 
@@ -341,8 +351,7 @@ mod tests {
     }
     #[test]
     fn rejects_incomplete_and_corrupt_downloads() {
-        let path =
-            std::env::temp_dir().join(format!("dictado-download-{}.gguf", std::process::id()));
+        let path = std::env::temp_dir().join(format!("dicta-download-{}.gguf", std::process::id()));
         let weights = Weights {
             filename: "fixture.gguf".into(),
             quant: "test".into(),

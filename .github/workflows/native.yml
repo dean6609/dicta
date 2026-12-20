@@ -114,7 +114,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: inputs.release_tag != ''
         with:
-          name: Dictado-Lite-Windows-x64
+          name: Dicta-Windows-x64
           path: artifacts/*-Setup.exe
           if-no-files-found: error
   package:
@@ -150,11 +150,11 @@ jobs:
           mkdir "$RUNNER_TEMP/unpacked"
           tar -xzf artifacts/*.tar.gz -C "$RUNNER_TEMP/unpacked"
           "$RUNNER_TEMP"/unpacked/*/install.sh --prefix "$RUNNER_TEMP/prefix" < /dev/null
-          ! "$RUNNER_TEMP/prefix/bin/dictado-lite" > "$RUNNER_TEMP/usage.txt" 2>&1
+          ! "$RUNNER_TEMP/prefix/bin/dicta" > "$RUNNER_TEMP/usage.txt" 2>&1
           grep -q '^Usage:' "$RUNNER_TEMP/usage.txt"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: Dictado-Lite-${{ runner.os }}
+          name: Dicta-${{ runner.os }}
           path: artifacts/*.tar.gz
           if-no-files-found: error
   release:
@@ -171,7 +171,7 @@ jobs:
           ref: ${{ inputs.release_tag }}
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          pattern: Dictado-Lite-*
+          pattern: Dicta-*
           merge-multiple: true
           path: artifacts
       - name: Create draft from the merged version tag
@@ -180,9 +180,9 @@ jobs:
           RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
           version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
-          test "$RELEASE_TAG" = "dictado-v$version"
+          test "$RELEASE_TAG" = "dicta-v$version"
           git show-ref --verify "refs/tags/$RELEASE_TAG"
           git merge-base --is-ancestor HEAD origin/main
-          set -- "artifacts/Dictado-Lite-$version-"{Setup.exe,Linux-x64.tar.gz,macOS-arm64.tar.gz}
+          set -- "artifacts/Dicta-$version-"{Setup.exe,Linux-x64.tar.gz,macOS-arm64.tar.gz}
           for asset in "$@"; do test -f "$asset"; done
-          gh release create "$RELEASE_TAG" "$@" --draft --verify-tag --title "Dictado Lite $version" --notes-file docs/release-notes.md
+          gh release create "$RELEASE_TAG" "$@" --draft --verify-tag --title "Dicta $version" --notes-file docs/release-notes.md

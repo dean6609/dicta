@@ -8,8 +8,9 @@ use std::{
     path::{Component, Path},
 };
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
-pub const PRODUCT: &str = "dean6609/dictado-lite";
-pub const MAGIC: &[u8; 16] = b"DICTADO-PACK-v1!";
+pub const PRODUCT: &str = "dean6609/dicta";
+pub const LEGACY_PRODUCT: &str = "dean6609/dictado-lite";
+pub const MAGIC: &[u8; 16] = b"DICTA-PACK-v001!";
 pub const MARKER: &str = "installed-files.json";
 #[derive(Serialize, Deserialize, Clone)]
 pub struct Entry {
@@ -50,7 +51,10 @@ pub fn relative(name: &str) -> bool {
             .all(|part| matches!(part, Component::Normal(_)))
 }
 pub fn validate(manifest: &Manifest) -> Result<()> {
-    if manifest.product != PRODUCT || manifest.files.is_empty() || manifest.files.len() > 1024 {
+    validate_for(manifest, PRODUCT)
+}
+pub fn validate_for(manifest: &Manifest, product: &str) -> Result<()> {
+    if manifest.product != product || manifest.files.is_empty() || manifest.files.len() > 1024 {
         return Err("Invalid product manifest".into());
     }
     let mut names = HashSet::new();
@@ -91,8 +95,8 @@ pub fn open(path: &Path) -> Result<(File, Manifest)> {
     validate(&manifest)?;
     if manifest.files.iter().any(|e| e.name.ends_with(".gguf"))
         || [
-            "dictado-lite.exe",
-            "dictado-uninstall.exe",
+            "dicta.exe",
+            "dicta-uninstall.exe",
             "LICENSE",
             "licenses/CC-BY-4.0.txt",
             "NOTICE",
@@ -173,7 +177,11 @@ pub fn extract(
 }
 /// Remove only manifest-owned files and empty directories; preserve unexpected content.
 pub fn remove_files(root: &Path, manifest: &Manifest) -> Result<()> {
-    validate(manifest)?;
+    remove_files_for(root, manifest, PRODUCT)
+}
+/// Remove only files owned by `product` in `manifest`; preserve unexpected content.
+pub fn remove_files_for(root: &Path, manifest: &Manifest, product: &str) -> Result<()> {
+    validate_for(manifest, product)?;
     no_reparse(root)?;
     for entry in &manifest.files {
         let path = root.join(&entry.name);
@@ -233,19 +241,19 @@ mod tests {
         assert!(relative("models/parakeet-Q8_0.gguf"));
         assert!(relative("libc++.dll"));
         let e = Entry {
-            name: "DICTADO.EXE".into(),
+            name: "DICTA.EXE".into(),
             bytes: 1,
             sha256: "0".repeat(64),
             offset: 0,
         };
         let mut m = Manifest {
             product: PRODUCT.into(),
-            version: "0.1.0".into(),
+            version: "0.5.0".into(),
             files: vec![e.clone()],
         };
         assert!(validate(&m).is_ok());
         m.files.push(Entry {
-            name: "dictado.exe".into(),
+            name: "dicta.exe".into(),
             ..e
         });
         assert!(validate(&m).is_err());
@@ -254,11 +262,15 @@ mod tests {
         assert!(validate(&m).is_err());
         m.files[0].name = MARKER.to_ascii_uppercase();
         assert!(validate(&m).is_err());
+        m.files[0].name = "dictado-lite.exe".into();
+        m.product = LEGACY_PRODUCT.into();
+        assert!(validate(&m).is_err());
+        assert!(validate_for(&m, LEGACY_PRODUCT).is_ok());
     }
     #[test]
     fn extraction_rejects_tampering_and_cancel_and_preserves_unowned_files() {
         let root = std::env::temp_dir().join(format!(
-            "dictado-payload-test-{}-{}",
+            "dicta-payload-test-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)

@@ -265,10 +265,10 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
 pub fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     unsafe {
         let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-        let mutex = CreateMutexW(None, false, w!("Local\\DictadoLite.Native.v1"))?;
+        let mutex = CreateMutexW(None, false, w!("Local\\Dicta.Native.v1"))?;
         if GetLastError() == ERROR_ALREADY_EXISTS {
             let mut report = serde_json::json!({"instance":true,"controller":false});
-            if let Ok(hwnd) = FindWindowExW(None, None, w!("DictadoLiteController"), None) {
+            if let Ok(hwnd) = FindWindowExW(None, None, w!("DictaController"), None) {
                 report["controller"] = true.into();
                 let message = if args.iter().any(|arg| arg == "--cancel") {
                     WM_CANCEL
@@ -319,6 +319,19 @@ pub fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
             let _ = CloseHandle(mutex);
             return Ok(());
         }
+        // Avoid running Dicta side-by-side with an older Dictado Lite instance.
+        if let Ok(legacy) = FindWindowExW(None, None, w!("DictadoLiteController"), None) {
+            let _ = SendMessageTimeoutW(
+                legacy,
+                WM_CLOSE,
+                WPARAM(0),
+                LPARAM(0),
+                SMTO_ABORTIFHUNG | SMTO_BLOCK,
+                1500,
+                None,
+            );
+        }
+        let _ = crate::paths::migrate_legacy_data();
         let option = |name: &str| {
             args.windows(2)
                 .find(|pair| pair[0] == name)
@@ -358,15 +371,15 @@ pub fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
         RegisterClassW(&WNDCLASSW {
             lpfnWndProc: Some(procedure),
             hInstance: instance,
-            lpszClassName: w!("DictadoLiteController"),
+            lpszClassName: w!("DictaController"),
             ..Default::default()
         });
         let target = GetForegroundWindow();
         LAST_TARGET.store(target.0 as isize, Ordering::Release);
         let hwnd = CreateWindowExW(
             WS_EX_TOOLWINDOW,
-            w!("DictadoLiteController"),
-            w!("Dictado Lite Controller"),
+            w!("DictaController"),
+            w!("Dicta Controller"),
             WINDOW_STYLE(0),
             0,
             0,

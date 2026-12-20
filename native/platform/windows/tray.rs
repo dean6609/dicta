@@ -30,14 +30,11 @@ impl Tray {
             uFlags: NIF_ICON | NIF_MESSAGE | NIF_TIP,
             uCallbackMessage: WM_TRAY,
             hIcon: unsafe {
-                LoadIconW(
-                    Some(HINSTANCE(GetModuleHandleW(None)?.0)),
-                    w!("DICTADO_ICON"),
-                )?
+                LoadIconW(Some(HINSTANCE(GetModuleHandleW(None)?.0)), w!("DICTA_ICON"))?
             },
             ..Default::default()
         };
-        let tip = wide("Dictado Lite");
+        let tip = wide("Dicta");
         data.szTip[..tip.len()].copy_from_slice(&tip);
         if !unsafe { Shell_NotifyIconW(NIM_ADD, &data) }.as_bool() {
             return Err(windows::core::Error::from_win32());
@@ -51,10 +48,10 @@ impl Tray {
     }
     pub fn update(&mut self, config: &Config, paused: bool) {
         let text = if paused {
-            format!("Dictado Lite · {}", text("Pausado", "Paused"))
+            format!("Dicta · {}", text("Pausado", "Paused"))
         } else {
             format!(
-                "Dictado Lite · {} {} {}",
+                "Dicta · {} {} {}",
                 text("Pulsa", "Press"),
                 shortcut(config.key, config.modifiers),
                 text("para iniciar/detener", "to start/stop")
@@ -74,7 +71,7 @@ impl Tray {
         let mut data = self.data;
         data.uFlags = NIF_INFO;
         data.dwInfoFlags = NIIF_ERROR;
-        let title = wide("Dictado Lite");
+        let title = wide("Dicta");
         data.szInfoTitle[..title.len()].copy_from_slice(&title);
         let mut text: Vec<u16> = message.encode_utf16().take(254).collect();
         text.push(0);

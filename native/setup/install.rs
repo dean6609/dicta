@@ -1,6 +1,6 @@
 use super::{
     integration,
-    payload::{self, Manifest, Result, MARKER},
+    payload::{self, Manifest, Result, LEGACY_PRODUCT, MARKER},
 };
 use std::{
     fs,
@@ -10,11 +10,14 @@ use std::{
 pub fn root(test: bool) -> Result<PathBuf> {
     let path = PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or("LOCALAPPDATA unavailable")?)
         .join("Programs")
-        .join(if test {
-            "DictadoLite-QA"
-        } else {
-            "DictadoLite"
-        });
+        .join(if test { "Dicta-QA" } else { "Dicta" });
+    payload::no_reparse(&path)?;
+    Ok(path)
+}
+fn legacy_root() -> Result<PathBuf> {
+    let path = PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or("LOCALAPPDATA unavailable")?)
+        .join("Programs")
+        .join("DictadoLite");
     payload::no_reparse(&path)?;
     Ok(path)
 }
@@ -33,6 +36,18 @@ fn installed(root: &Path) -> Result<Option<Manifest>> {
                 Ok(None)
             }
         }
+        Err(e) => Err(e.into()),
+    }
+}
+fn legacy_installed(legacy: &Path) -> Result<Option<Manifest>> {
+    payload::no_reparse(&legacy.join(MARKER))?;
+    match fs::read(legacy.join(MARKER)) {
+        Ok(json) => {
+            let m: Manifest = serde_json::from_slice(&json)?;
+            payload::validate_for(&m, LEGACY_PRODUCT)?;
+            Ok(Some(m))
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(e) => Err(e.into()),
     }
 }
@@ -56,13 +71,28 @@ pub fn install(test: bool, progress: impl Fn(u64, u64) -> bool) -> Result<PathBu
             return Err(format!("Preserving unowned file: {}", entry.name).into());
         }
     }
+    if !test {
+        if let Ok(legacy) = legacy_root() {
+            if matches!(legacy_installed(&legacy), Ok(Some(_))) {
+                let legacy_app = legacy.join("dictado-lite.exe");
+                if legacy_app.exists() {
+                    payload::no_reparse(&legacy_app)?;
+                    let status = Command::new(&legacy_app).arg("--exit").status()?;
+                    if !status.success() {
+                        return Err("Close Dictado Lite before installing Dicta".into());
+                    }
+                }
+            }
+        }
+        dicta::paths::migrate_legacy_data()?;
+    }
     // Graceful app exit; never force-terminate a process or touch another application.
-    if root.join("dictado-lite.exe").exists() {
-        let status = Command::new(root.join("dictado-lite.exe"))
+    if root.join("dicta.exe").exists() {
+        let status = Command::new(root.join("dicta.exe"))
             .arg("--exit")
             .status()?;
         if !status.success() {
-            return Err("Close Dictado Lite before upgrading".into());
+            return Err("Close Dicta before upgrading".into());
         }
     }
     let parent = root.parent().ok_or("Invalid install path")?;
@@ -70,7 +100,7 @@ pub fn install(test: bool, progress: impl Fn(u64, u64) -> bool) -> Result<PathBu
     let stamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)?
         .as_nanos();
-    let stage = parent.join(format!("DictadoLite-stage-{}-{stamp}", std::process::id()));
+    let stage = parent.join(format!("Dicta-stage-{}-{stamp}", std::process::id()));
     fs::create_dir(&stage)?;
     let result = (|| -> Result<()> {
         payload::extract(&mut file, &manifest, &stage, &progress)?;
@@ -147,6 +177,7 @@ pub fn install(test: bool, progress: impl Fn(u64, u64) -> bool) -> Result<PathBu
                 &manifest.version,
                 manifest.files.iter().map(|e| e.bytes).sum(),
             )?;
+            cleanup_legacy_install(&root);
         }
         Ok(())
     })();
@@ -157,10 +188,32 @@ pub fn install(test: bool, progress: impl Fn(u64, u64) -> bool) -> Result<PathBu
     result?;
     Ok(root)
 }
+/// Remove manifest-owned files from an earlier Dictado Lite install and
+/// hand over autostart/shortcut entries so the old app does not run alongside Dicta.
+fn cleanup_legacy_install(root: &Path) {
+    let mut legacy_cleared = true;
+    if let Ok(legacy) = legacy_root() {
+        match legacy_installed(&legacy) {
+            Ok(Some(manifest)) => {
+                if payload::remove_files_for(&legacy, &manifest, LEGACY_PRODUCT).is_ok() {
+                    let _ = fs::remove_file(legacy.join(MARKER));
+                    let _ = fs::remove_dir(&legacy);
+                } else {
+                    legacy_cleared = false;
+                }
+            }
+            Ok(None) => {}
+            Err(_) => legacy_cleared = false,
+        }
+    }
+    if legacy_cleared {
+        let _ = integration::migrate_legacy_integration(root);
+    }
+}
 pub fn uninstall(test: bool) -> Result<()> {
     let root = root(test)?;
     let manifest = installed(&root)?.ok_or("No owned installation found")?;
-    let app = root.join("dictado-lite.exe");
+    let app = root.join("dicta.exe");
     if app.exists() {
         let _ = Command::new(app).arg("--exit").status()?;
     }
@@ -175,7 +228,7 @@ pub fn uninstall(test: bool) -> Result<()> {
 /// Relocate only the tiny uninstaller stub so its installed image can be removed.
 pub fn launch_uninstall(test: bool, quiet: bool) -> Result<()> {
     let temp = std::env::temp_dir().join(format!(
-        "dictado-uninstall-{}-{}.exe",
+        "dicta-uninstall-{}-{}.exe",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)?

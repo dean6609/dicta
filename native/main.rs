@@ -1,6 +1,6 @@
 //! Native tray entry point and explicit local regression/diagnostic commands.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
-use dictado_lite::{
+use dicta::{
     audio,
     cleanup::{Conservative, TextCleaner},
     engine::{self, Backend, Worker},
@@ -17,10 +17,10 @@ struct Measurement {
     cleanup_us: u128,
 }
 const USAGE: &str = "Usage:
-  dictado-lite <model.gguf> <mono-16k.wav> [--cpu] [--verify-model] [--cleanup] [--repeat=N] [--idle-after=N]
-  dictado-lite --record [--model <model.gguf>] [--microphone <name>] [--seconds=N] [--cpu] [--raw]
-  dictado-lite --download-model [<catalog-key>]
-  dictado-lite --list-microphones | --capture-probe [--microphone <name>]";
+  dicta <model.gguf> <mono-16k.wav> [--cpu] [--verify-model] [--cleanup] [--repeat=N] [--idle-after=N]
+  dicta --record [--model <model.gguf>] [--microphone <name>] [--seconds=N] [--cpu] [--raw]
+  dicta --download-model [<catalog-key>]
+  dicta --list-microphones | --capture-probe [--microphone <name>]";
 
 fn main() {
     // The release build has no console of its own; terminal commands print
@@ -42,7 +42,7 @@ fn main() {
                 windows::Win32::UI::WindowsAndMessaging::MessageBoxW(
                     None,
                     windows::core::PCWSTR(message.as_ptr()),
-                    windows::core::w!("Dictado Lite"),
+                    windows::core::w!("Dicta"),
                     windows::Win32::UI::WindowsAndMessaging::MB_OK
                         | windows::Win32::UI::WindowsAndMessaging::MB_ICONWARNING,
                 );
@@ -59,14 +59,15 @@ fn option(args: &[String], name: &str) -> Option<String> {
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().is_some_and(|arg| arg == "--download-model") {
+        let _ = dicta::paths::migrate_legacy_data();
         // Without a key, fetch the model the settings select (the recommended
         // one on a fresh install), so installers need no model list of their own.
         let model = match args.get(1).filter(|arg| !arg.starts_with("--")) {
-            Some(key) => dictado_lite::models::catalog()
+            Some(key) => dicta::models::catalog()
                 .iter()
                 .find(|m| m.key() == *key)
                 .ok_or("Unknown catalog model")?,
-            None => dictado_lite::models::selected(&dictado_lite::config::Config::load()?.model_id),
+            None => dicta::models::selected(&dicta::config::Config::load()?.model_id),
         };
         let cancel_after = args
             .iter()
@@ -76,7 +77,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         // Progress goes to a terminal only; the result line stays plain JSON.
         let show = std::io::IsTerminal::is_terminal(&std::io::stderr());
         let mut shown = None;
-        let result = dictado_lite::models::download(model, |done, total| {
+        let result = dicta::models::download(model, |done, total| {
             let percent = done * 100 / total.max(1);
             if show && shown != Some(percent) {
                 shown = Some(percent);
@@ -89,7 +90,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         match result {
             Ok(path) => {
-                dictado_lite::models::verify(&path, model.weights())?;
+                dicta::models::verify(&path, model.weights())?;
                 println!(
                     "{}",
                     serde_json::json!({"model":model.key(),"path":path,"verified":true,"bytes":model.weights().size_bytes})
@@ -138,7 +139,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     #[cfg(windows)]
     if args.is_empty() || args[0].starts_with("--") {
-        return dictado_lite::platform::windows::run(&args);
+        return dicta::platform::windows::run(&args);
     }
     if args.len() < 2 || args[0].starts_with("--") {
         return Err(USAGE.into());
@@ -165,6 +166,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         let text = result.result?;
         let cleanup = std::time::Instant::now();
         let (text, cleanup_us) = if args.iter().any(|a| a == "--cleanup") {
+            let _ = dicta::paths::migrate_legacy_data();
             let text = Conservative::load().clean(&text);
             (text, cleanup.elapsed().as_micros())
         } else {
@@ -201,15 +203,16 @@ fn backend(args: &[String]) -> Backend {
 /// Terminal dictation for any desktop: record until Enter (or a time limit),
 /// recognize locally and print the text. Nothing is typed into another app.
 fn record(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
-    let config = dictado_lite::config::Config::load()?;
+    let _ = dicta::paths::migrate_legacy_data();
+    let config = dicta::config::Config::load()?;
     let model = match option(args, "--model") {
         Some(path) => PathBuf::from(path),
         None => {
-            let selected = dictado_lite::models::selected(&config.model_id);
+            let selected = dicta::models::selected(&config.model_id);
             let cache = selected.cache_path()?;
             if !selected.ready(&cache) {
                 return Err(format!(
-                    "Model not downloaded. Run: dictado-lite --download-model {}",
+                    "Model not downloaded. Run: dicta --download-model {}",
                     selected.key()
                 )
                 .into());

@@ -1,8 +1,8 @@
-DICTADO_ICON ICON "assets/dictado.ico"
+DICTA_ICON ICON "assets/dicta.ico"
 1 24 "assets/app.manifest"
 1 VERSIONINFO
- FILEVERSION 0,4,0,0
- PRODUCTVERSION 0,4,0,0
+ FILEVERSION 0,5,0,0
+ PRODUCTVERSION 0,5,0,0
  FILEOS 0x40004
  FILETYPE 0x1
 BEGIN
@@ -11,10 +11,10 @@ BEGIN
   BLOCK "040904B0"
   BEGIN
    VALUE "CompanyName", "dean6609\0"
-   VALUE "FileDescription", "Dictado Lite\0"
-   VALUE "FileVersion", "0.4.0\0"
-   VALUE "ProductName", "Dictado Lite\0"
-   VALUE "ProductVersion", "0.4.0\0"
+   VALUE "FileDescription", "Dicta\0"
+   VALUE "FileVersion", "0.5.0\0"
+   VALUE "ProductName", "Dicta\0"
+   VALUE "ProductVersion", "0.5.0\0"
   END
  END
  BLOCK "VarFileInfo"
