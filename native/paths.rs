@@ -141,8 +141,15 @@ fn copy_missing_file(src: &Path, dst: &Path, prefer_hard_link: bool) -> Result<(
         .ok_or_else(|| Error::message("Invalid migration target"))?;
     std::fs::create_dir_all(parent).map_err(Error::message)?;
     no_link(parent)?;
-    if prefer_hard_link && std::fs::hard_link(src, dst).is_ok() {
-        return Ok(());
+    if prefer_hard_link {
+        match std::fs::hard_link(src, dst) {
+            Ok(()) => return Ok(()),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => return Ok(()),
+            Err(_) => {}
+        }
+        if std::fs::symlink_metadata(dst).is_ok() {
+            return Ok(());
+        }
     }
     let stamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -155,14 +162,28 @@ fn copy_missing_file(src: &Path, dst: &Path, prefer_hard_link: bool) -> Result<(
         let _ = std::fs::remove_file(&temp);
         return Err(e);
     }
-    if let Err(e) = std::fs::rename(&temp, dst) {
+    #[cfg(windows)]
+    {
+        let result = std::fs::rename(&temp, dst);
+        if result.is_ok() {
+            return Ok(());
+        }
         let _ = std::fs::remove_file(&temp);
         if std::fs::symlink_metadata(dst).is_ok() {
             return Ok(());
         }
-        return Err(Error::message(e));
+        Err(Error::message(result.unwrap_err()))
     }
-    Ok(())
+    #[cfg(not(windows))]
+    {
+        let result = std::fs::hard_link(&temp, dst);
+        let _ = std::fs::remove_file(&temp);
+        match result {
+            Ok(()) => Ok(()),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Ok(()),
+            Err(e) => Err(Error::message(e)),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -230,6 +251,7 @@ mod tests {
         // Existing Dicta files must never be overwritten on subsequent runs.
         std::fs::write(target.join("settings.json"), r#"{"cleanup":true}"#).unwrap();
         std::fs::write(target.join("replacements.txt"), "doker = Docker\n").unwrap();
+        std::fs::write(target.join("models/007a5976-parakeet.gguf"), b"newer").unwrap();
         migrate_legacy_data_in(&legacy, &target).unwrap();
         assert_eq!(
             std::fs::read_to_string(target.join("settings.json")).unwrap(),
@@ -238,6 +260,10 @@ mod tests {
         assert_eq!(
             std::fs::read_to_string(target.join("replacements.txt")).unwrap(),
             "doker = Docker\n"
+        );
+        assert_eq!(
+            std::fs::read(target.join("models/007a5976-parakeet.gguf")).unwrap(),
+            b"newer"
         );
 
         std::fs::remove_dir_all(root).unwrap();

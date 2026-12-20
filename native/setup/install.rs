@@ -72,16 +72,19 @@ pub fn install(test: bool, progress: impl Fn(u64, u64) -> bool) -> Result<PathBu
         }
     }
     if !test {
-        let _ = dicta::paths::migrate_legacy_data();
         if let Ok(legacy) = legacy_root() {
-            let legacy_app = legacy.join("dictado-lite.exe");
-            if legacy_app.exists() {
-                let status = Command::new(&legacy_app).arg("--exit").status()?;
-                if !status.success() {
-                    return Err("Close Dictado Lite before installing Dicta".into());
+            if matches!(legacy_installed(&legacy), Ok(Some(_))) {
+                let legacy_app = legacy.join("dictado-lite.exe");
+                if legacy_app.exists() {
+                    payload::no_reparse(&legacy_app)?;
+                    let status = Command::new(&legacy_app).arg("--exit").status()?;
+                    if !status.success() {
+                        return Err("Close Dictado Lite before installing Dicta".into());
+                    }
                 }
             }
         }
+        dicta::paths::migrate_legacy_data()?;
     }
     // Graceful app exit; never force-terminate a process or touch another application.
     if root.join("dicta.exe").exists() {
@@ -188,15 +191,24 @@ pub fn install(test: bool, progress: impl Fn(u64, u64) -> bool) -> Result<PathBu
 /// Remove manifest-owned files from an earlier Dictado Lite install and
 /// hand over autostart/shortcut entries so the old app does not run alongside Dicta.
 fn cleanup_legacy_install(root: &Path) {
+    let mut legacy_cleared = true;
     if let Ok(legacy) = legacy_root() {
-        if let Ok(Some(manifest)) = legacy_installed(&legacy) {
-            if payload::remove_files_for(&legacy, &manifest, LEGACY_PRODUCT).is_ok() {
-                let _ = fs::remove_file(legacy.join(MARKER));
-                let _ = fs::remove_dir(&legacy);
+        match legacy_installed(&legacy) {
+            Ok(Some(manifest)) => {
+                if payload::remove_files_for(&legacy, &manifest, LEGACY_PRODUCT).is_ok() {
+                    let _ = fs::remove_file(legacy.join(MARKER));
+                    let _ = fs::remove_dir(&legacy);
+                } else {
+                    legacy_cleared = false;
+                }
             }
+            Ok(None) => {}
+            Err(_) => legacy_cleared = false,
         }
     }
-    let _ = integration::migrate_legacy_integration(root);
+    if legacy_cleared {
+        let _ = integration::migrate_legacy_integration(root);
+    }
 }
 pub fn uninstall(test: bool) -> Result<()> {
     let root = root(test)?;

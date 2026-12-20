@@ -149,7 +149,6 @@ pub fn remove() -> Result<()> {
         let mut run = HKEY::default();
         if RegOpenKeyExW(HKEY_CURRENT_USER, RUN, None, KEY_SET_VALUE, &mut run).is_ok() {
             let error = RegDeleteValueW(run, w!("Dicta"));
-            let _ = RegDeleteValueW(run, w!("DictadoLite"));
             let _ = RegCloseKey(run);
             if error != ERROR_FILE_NOT_FOUND {
                 error.ok()?;

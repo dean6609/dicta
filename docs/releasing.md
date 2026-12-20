@@ -10,7 +10,7 @@ asked (`check_macos`), because GitHub bills macOS at ten times the Linux minutes
 Release source must be tagged and already merged into `main`; start the
 workflow from `main` so caches can be reused between versions.
 
-1. Align `Cargo.toml`, `Cargo.lock` and `assets/app.rc` with the intended version.
+1. Align `Cargo.toml`, `Cargo.lock`, `assets/app.rc` and `assets/app.manifest` with the intended version.
    Update `docs/release-notes.md` and the README's download filenames.
 2. Review and merge the pull request once **Build** is green. Code changes
    should also receive relevant local checks; documentation changes need no

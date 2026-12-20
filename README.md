@@ -95,7 +95,7 @@ Smaller models such as Moonshine (from 34 MiB) are available in the catalog (`di
 
 Speech models close a sentence whenever you pause. Cleanup (on by default; pass `--raw` on CLI or toggle it in the Windows tray) keeps one mark per pause, drops marks before the first word and rejoins a sentence split before a connecting word such as *y*, *porque*, *and* or *because*. Text that looks like code is left alone.
 
-English names and technical terms inside Spanish speech are often spelled the way they sound. To fix recurring terms, create `replacements.txt` in your data folder (`%LOCALAPPDATA%\Dicta` on Windows, `~/Library/Application Support/Dicta` on macOS or `~/.local/share/dicta` on Linux) with one entry per line. Matches are whole-word and case-insensitive:
+English names and technical terms inside Spanish speech are often spelled the way they sound. To fix recurring terms, create `replacements.txt` in your data folder (`%LOCALAPPDATA%\Dicta` on Windows, `~/Library/Application Support/Dicta` on macOS or `~/.local/share/dicta` on Linux) with one entry per line. Matches are whole-word and case-insensitive, and the word list is applied when cleanup is enabled:
 
 ```text
 # heard = written
@@ -147,7 +147,7 @@ Dicta is the new name for **Dictado Lite** starting with 0.5.0. It is an indepen
 
 ## Build it yourself
 
-Clone the repo and build everything on your own machine. Nothing depends on access to this repository or any external service.
+Clone the repo and build everything on your own machine. No private services or accounts are required; the build only downloads the public crates and toolchains it needs.
 
 - [CONTRIBUTING.md](CONTRIBUTING.md): build steps and checks for Windows, Linux and macOS
 - [docs/architecture.md](docs/architecture.md): modules, threads and data flow

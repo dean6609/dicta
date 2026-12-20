@@ -2,7 +2,7 @@ param([string]$Installer)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
 if (!$Installer) {
-    $Installer = (Get-ChildItem (Join-Path $projectRoot 'artifacts/*-Setup.exe') | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName
+    $Installer = (Get-ChildItem (Join-Path $projectRoot 'artifacts/Dicta-*-Setup.exe') | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName
 }
 if (!$Installer) { throw 'Build the installer first' }
 $qaRoot = Join-Path $env:LOCALAPPDATA 'Programs/Dicta-QA'

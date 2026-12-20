@@ -46,8 +46,16 @@ migrate_legacy_data() {
         dst="$data/$file"
         if [ -f "$src" ] && [ ! -L "$src" ] && [ ! -e "$dst" ] && [ ! -L "$dst" ]; then
             mkdir -p "$data"
-            cp "$src" "$dst"
-            migrated=1
+            tmp="$data/.$file.tmp.$$"
+            rm -f "$tmp"
+            if cp "$src" "$tmp"; then
+                if ln "$tmp" "$dst" 2>/dev/null; then
+                    migrated=1
+                elif [ ! -e "$dst" ] && [ ! -L "$dst" ] && mv "$tmp" "$dst"; then
+                    migrated=1
+                fi
+            fi
+            rm -f "$tmp"
         fi
     done
     if [ -d "$old_data/models" ] && [ ! -L "$old_data/models" ] && [ ! -L "$data/models" ]; then
@@ -57,8 +65,20 @@ migrate_legacy_data() {
             dst="$data/models/$base"
             if [ ! -e "$dst" ] && [ ! -L "$dst" ]; then
                 mkdir -p "$data/models"
-                ln "$src" "$dst" 2>/dev/null || cp "$src" "$dst"
-                migrated=1
+                if ln "$src" "$dst" 2>/dev/null; then
+                    migrated=1
+                else
+                    tmp="$data/models/.$base.tmp.$$"
+                    rm -f "$tmp"
+                    if cp "$src" "$tmp"; then
+                        if ln "$tmp" "$dst" 2>/dev/null; then
+                            migrated=1
+                        elif [ ! -e "$dst" ] && [ ! -L "$dst" ] && mv "$tmp" "$dst"; then
+                            migrated=1
+                        fi
+                    fi
+                    rm -f "$tmp"
+                fi
             fi
         done
     fi
@@ -68,9 +88,13 @@ migrate_legacy_data() {
 }
 
 if [ $action = uninstall ]; then
-    owned_link && rm "$link"
-    rm -rf "$home"
-    echo "Removed Dicta from $prefix."
+    if [ -e "$home" ] || owned_link; then
+        owned_link && rm "$link"
+        rm -rf "$home"
+        echo "Removed Dicta from $prefix."
+    else
+        echo "Dicta is not installed in $prefix."
+    fi
     echo "Settings, word list and models were kept in: $data"
     exit 0
 fi

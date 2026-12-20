@@ -171,7 +171,6 @@ unsafe fn start(hwnd: HWND, d: &Dialog) {
     std::thread::spawn(move || {
         let result = (|| -> Result<PathBuf> {
             if !test {
-                let _ = dicta::paths::migrate_legacy_data();
                 let mut last = std::time::Instant::now();
                 models::download(&model, |done, total| {
                     if last.elapsed().as_millis() >= 100 || done == 0 || done == total {
