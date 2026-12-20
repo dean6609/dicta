@@ -15,11 +15,11 @@ workflow from `main` so caches can be reused between versions.
 2. Review and merge the pull request once **Build** is green. Code changes
    should also receive relevant local checks; documentation changes need no
    installer build.
-3. Tag the merged commit as `dictado-v<version>` and push that tag to `origin`.
+3. Tag the merged commit as `dicta-v<version>` and push that tag to `origin`.
    This does not launch a workflow. Then run:
 
    ```powershell
-   gh workflow run native.yml --ref main -f release_tag=dictado-v<version>
+   gh workflow run native.yml --ref main -f release_tag=dicta-v<version>
    ```
 
 4. Wait for **Windows x64**, **Linux x64 package**, **macOS arm64 package**
@@ -30,8 +30,8 @@ workflow from `main` so caches can be reused between versions.
    and cargo output are cached on `main`; the first manual build is slower.
    Leaving `release_tag` empty checks the source without creating a release.
 5. Inspect the draft's version, English notes and assets. It must contain exactly
-   `Dictado-Lite-<version>-Setup.exe`, `Dictado-Lite-<version>-Linux-x64.tar.gz`
-   and `Dictado-Lite-<version>-macOS-arm64.tar.gz`, with no GGUF model or
+   `Dicta-<version>-Setup.exe`, `Dicta-<version>-Linux-x64.tar.gz`
+   and `Dicta-<version>-macOS-arm64.tar.gz`, with no GGUF model or
    checksum companion.
 6. Publish the verified draft and mark it latest. Confirm that `/releases/latest`
    resolves to the new version and that all three assets are uploaded.

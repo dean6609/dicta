@@ -9,7 +9,7 @@ mod payload;
 #[cfg(windows)]
 mod ui;
 #[cfg(windows)]
-use dictado_lite::{
+use dicta::{
     locale::text,
     platform::windows::{pw, wide},
 };
@@ -19,7 +19,7 @@ use payload::Result;
 use windows::{core::PCWSTR, Win32::UI::WindowsAndMessaging::*};
 #[cfg(not(windows))]
 fn main() {
-    eprintln!("Dictado Lite setup packages the Windows build only. On Linux and macOS use the dictado-lite binary directly.");
+    eprintln!("Dicta setup packages the Windows build only. On Linux and macOS use the dicta binary directly.");
     std::process::exit(1);
 }
 #[cfg(windows)]
@@ -29,10 +29,7 @@ fn message(value: &str, flags: MESSAGEBOX_STYLE) -> MESSAGEBOX_RESULT {
         MessageBoxW(
             None,
             PCWSTR(message.as_ptr()),
-            pw(&wide(text(
-                "Dictado Lite · Instalación",
-                "Dictado Lite · Setup",
-            ))),
+            pw(&wide(text("Dicta · Instalación", "Dicta · Setup"))),
             flags,
         )
     }
@@ -43,14 +40,17 @@ fn run() -> Result<()> {
     let test = args.iter().any(|a| a == "--test");
     let quiet = args.iter().any(|a| a == "--quiet");
     if args.iter().any(|a| a == "--help") {
-        println!("Dictado Lite setup: [--quiet] [--test] [--uninstall]. Test uses a separate fixed per-user directory, without shortcuts or registry integration.");
+        println!("Dicta setup: [--quiet] [--test] [--uninstall]. Test uses a separate fixed per-user directory, without shortcuts or registry integration.");
         return Ok(());
     }
     if args.iter().any(|a| a == "--remove") {
         install::uninstall(test)?;
         if !quiet {
             message(
-                text("Dictado Lite se ha desinstalado. Tus ajustes se conservan.", "Dictado Lite has been uninstalled. Your settings and model cache are preserved."),
+                text(
+                    "Dicta se ha desinstalado. Tus ajustes se conservan.",
+                    "Dicta has been uninstalled. Your settings and model cache are preserved.",
+                ),
                 MB_OK | MB_ICONINFORMATION,
             );
         }
@@ -58,13 +58,13 @@ fn run() -> Result<()> {
     }
     let uninstall_image = std::env::current_exe()?
         .file_name()
-        .is_some_and(|name| name.eq_ignore_ascii_case("dictado-uninstall.exe"));
+        .is_some_and(|name| name.eq_ignore_ascii_case("dicta-uninstall.exe"));
     if args.iter().any(|a| a == "--uninstall") || (args.is_empty() && uninstall_image) {
         if quiet
             || message(
                 text(
-                    "¿Desinstalar Dictado Lite? Se conservarán tus ajustes.",
-                    "Uninstall Dictado Lite? Your settings and model cache will be preserved.",
+                    "¿Desinstalar Dicta? Se conservarán tus ajustes.",
+                    "Uninstall Dicta? Your settings and model cache will be preserved.",
                 ),
                 MB_YESNO | MB_ICONQUESTION,
             ) == IDYES
@@ -87,7 +87,7 @@ fn run() -> Result<()> {
         );
     } else if let Some((root, launch)) = ui::run(test)? {
         if launch {
-            std::process::Command::new(root.join("dictado-lite.exe")).spawn()?;
+            std::process::Command::new(root.join("dicta.exe")).spawn()?;
         }
     }
 

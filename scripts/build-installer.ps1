@@ -1,14 +1,14 @@
-param([string]$Output)
+﻿param([string]$Output)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
 Push-Location $projectRoot
 try {
     $stage = Join-Path $projectRoot ('artifacts/payload-' + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $stage | Out-Null
-    foreach ($name in 'dictado-lite.exe','ggml-base.dll','ggml-cpu.dll','ggml.dll','libtranscribe.dll') { Copy-Item -LiteralPath (Join-Path 'target/release' $name) $stage }
+    foreach ($name in 'dicta.exe','ggml-base.dll','ggml-cpu.dll','ggml.dll','libtranscribe.dll') { Copy-Item -LiteralPath (Join-Path 'target/release' $name) $stage }
     if (Test-Path target/release/ggml-vulkan.dll) {Copy-Item target/release/ggml-vulkan.dll $stage}
     foreach ($name in 'libc++.dll','libunwind.dll') { if (Test-Path (Join-Path 'target/release' $name)) {Copy-Item -LiteralPath (Join-Path 'target/release' $name) $stage} }
-    Copy-Item -LiteralPath 'target/release/dictado-setup.exe' (Join-Path $stage 'dictado-uninstall.exe')
+    Copy-Item -LiteralPath 'target/release/dicta-setup.exe' (Join-Path $stage 'dicta-uninstall.exe')
     New-Item -ItemType Directory -Path (Join-Path $stage 'models'),(Join-Path $stage 'licenses/rust') | Out-Null
     Copy-Item models/manifest.json,models/catalog.json,models/recommended.json (Join-Path $stage 'models')
     Copy-Item LICENSE,NOTICE,THIRD_PARTY_NOTICES.md $stage
@@ -19,7 +19,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Cargo metadata failed' }
     $version = ($metadata.packages | Where-Object id -eq $metadata.resolve.root).version
     if (!$version) { throw 'Package version unavailable' }
-    if (!$Output) { $Output = "artifacts/Dictado-Lite-$version-Setup.exe" }
+    if (!$Output) { $Output = "artifacts/Dicta-$version-Setup.exe" }
     $notices = [System.Collections.Generic.List[string]]::new()
     $notices.Add('Resolved Rust dependencies (including build-time crates). Original copyright/license texts follow. Sources: crates.io, Cargo.lock. The Rust standard library is MIT/Apache-2.0; its notices are included separately.')
     foreach ($package in $metadata.packages | Where-Object source | Sort-Object name,version) {
@@ -42,9 +42,9 @@ try {
     if (!$target.StartsWith($artifactPrefix,[StringComparison]::OrdinalIgnoreCase)) {throw 'Output must stay inside project artifacts'}
     New-Item -ItemType Directory -Force (Split-Path $target -Parent) | Out-Null
     $out = [System.IO.File]::Open($target,[System.IO.FileMode]::Create,[System.IO.FileAccess]::Write,[System.IO.FileShare]::None)
-    $manifest = [ordered]@{product='dean6609/dictado-lite';version=$version;files=@()}
+    $manifest = [ordered]@{product='dean6609/dicta';version=$version;files=@()}
     try {
-        $stub = [System.IO.File]::OpenRead((Join-Path $projectRoot 'target/release/dictado-setup.exe'))
+        $stub = [System.IO.File]::OpenRead((Join-Path $projectRoot 'target/release/dicta-setup.exe'))
         try {$stub.CopyTo($out)} finally {$stub.Dispose()}
         foreach ($file in $files) {
             $entry = [ordered]@{name=$file.FullName.Substring($stage.Length+1).Replace('\','/');bytes=$file.Length;sha256=(Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant();offset=$out.Position}
@@ -55,7 +55,7 @@ try {
         $json = [System.Text.Encoding]::UTF8.GetBytes(($manifest | ConvertTo-Json -Depth 5 -Compress))
         $out.Write($json,0,$json.Length)
         $length = [BitConverter]::GetBytes([uint64]$json.Length);$out.Write($length,0,$length.Length)
-        $magic = [System.Text.Encoding]::ASCII.GetBytes('DICTADO-PACK-v1!');$out.Write($magic,0,$magic.Length)
+        $magic = [System.Text.Encoding]::ASCII.GetBytes('DICTA-PACK-v001!');$out.Write($magic,0,$magic.Length)
         $out.Flush($true)
     } finally {$out.Dispose()}
     $manifest | ConvertTo-Json -Depth 5 | Set-Content (Join-Path (Split-Path $target -Parent) 'payload-manifest.json') -Encoding utf8

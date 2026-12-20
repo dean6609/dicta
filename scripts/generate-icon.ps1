@@ -1,44 +1,44 @@
 # Rebuild the owned vector mark as PNG-backed Windows ICO frames. Build-only GDI+.
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.Drawing
-$dictadoFrames = [Collections.Generic.List[byte[]]]::new()
-$dictadoSizes = @(16,24,32,48,64,128,256)
-foreach ($dictadoSize in $dictadoSizes) {
-    $dictadoBitmap = [Drawing.Bitmap]::new($dictadoSize,$dictadoSize)
-    $dictadoGraphics = [Drawing.Graphics]::FromImage($dictadoBitmap)
-    $dictadoGraphics.SmoothingMode = 'AntiAlias'
-    $dictadoGraphics.ScaleTransform($dictadoSize/64.0,$dictadoSize/64.0)
-    $dictadoPath = [Drawing.Drawing2D.GraphicsPath]::new()
-    foreach ($dictadoCorner in @(@(1,1,180),@(31,1,270),@(31,31,0),@(1,31,90))) { $dictadoPath.AddArc($dictadoCorner[0],$dictadoCorner[1],32,32,$dictadoCorner[2],90) }
-    $dictadoPath.CloseFigure()
-    $dictadoGradient=[Drawing.Drawing2D.LinearGradientBrush]::new([Drawing.RectangleF]::new(1,1,62,62),[Drawing.Color]::FromArgb(37,39,50),[Drawing.Color]::FromArgb(14,15,21),90.0)
-    $dictadoGraphics.FillPath($dictadoGradient,$dictadoPath)
-    $dictadoRim=[Drawing.Pen]::new([Drawing.Color]::FromArgb(56,59,72),0.7)
-    $dictadoGraphics.DrawPath($dictadoRim,$dictadoPath)
-    $dictadoCapsule=[Drawing.Drawing2D.GraphicsPath]::new()
-    $dictadoCapsule.AddArc(7,22,20,20,90,180);$dictadoCapsule.AddArc(37,22,20,20,270,180);$dictadoCapsule.CloseFigure()
-    $dictadoFill=[Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(17,19,27))
-    $dictadoGraphics.FillPath($dictadoFill,$dictadoCapsule);$dictadoGraphics.DrawPath($dictadoRim,$dictadoCapsule)
-    for ($dictadoRadius=10;$dictadoRadius -ge 4;$dictadoRadius--) {
-        $dictadoGlow=[Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(10,155,174,244))
-        $dictadoGraphics.FillEllipse($dictadoGlow,18-$dictadoRadius,32-$dictadoRadius,2*$dictadoRadius,2*$dictadoRadius);$dictadoGlow.Dispose()
+$dictaFrames = [Collections.Generic.List[byte[]]]::new()
+$dictaSizes = @(16,24,32,48,64,128,256)
+foreach ($dictaSize in $dictaSizes) {
+    $dictaBitmap = [Drawing.Bitmap]::new($dictaSize,$dictaSize)
+    $dictaGraphics = [Drawing.Graphics]::FromImage($dictaBitmap)
+    $dictaGraphics.SmoothingMode = 'AntiAlias'
+    $dictaGraphics.ScaleTransform($dictaSize/64.0,$dictaSize/64.0)
+    $dictaPath = [Drawing.Drawing2D.GraphicsPath]::new()
+    foreach ($dictaCorner in @(@(1,1,180),@(31,1,270),@(31,31,0),@(1,31,90))) { $dictaPath.AddArc($dictaCorner[0],$dictaCorner[1],32,32,$dictaCorner[2],90) }
+    $dictaPath.CloseFigure()
+    $dictaGradient=[Drawing.Drawing2D.LinearGradientBrush]::new([Drawing.RectangleF]::new(1,1,62,62),[Drawing.Color]::FromArgb(37,39,50),[Drawing.Color]::FromArgb(14,15,21),90.0)
+    $dictaGraphics.FillPath($dictaGradient,$dictaPath)
+    $dictaRim=[Drawing.Pen]::new([Drawing.Color]::FromArgb(56,59,72),0.7)
+    $dictaGraphics.DrawPath($dictaRim,$dictaPath)
+    $dictaCapsule=[Drawing.Drawing2D.GraphicsPath]::new()
+    $dictaCapsule.AddArc(7,22,20,20,90,180);$dictaCapsule.AddArc(37,22,20,20,270,180);$dictaCapsule.CloseFigure()
+    $dictaFill=[Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(17,19,27))
+    $dictaGraphics.FillPath($dictaFill,$dictaCapsule);$dictaGraphics.DrawPath($dictaRim,$dictaCapsule)
+    for ($dictaRadius=10;$dictaRadius -ge 4;$dictaRadius--) {
+        $dictaGlow=[Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(10,155,174,244))
+        $dictaGraphics.FillEllipse($dictaGlow,18-$dictaRadius,32-$dictaRadius,2*$dictaRadius,2*$dictaRadius);$dictaGlow.Dispose()
     }
-    $dictadoPearl=[Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(231,241,255))
-    $dictadoGraphics.FillEllipse($dictadoPearl,15,29,6,6)
-    $dictadoWave=[Drawing.Pen]::new([Drawing.Color]::FromArgb(213,221,239),1.8);$dictadoWave.StartCap='Round';$dictadoWave.EndCap='Round'
-    $dictadoHeights=@(5,10,16,12,7)
-    for($dictadoIndex=0;$dictadoIndex -lt 5;$dictadoIndex++) {$dictadoX=30+4.5*$dictadoIndex;$dictadoHalf=$dictadoHeights[$dictadoIndex]/2.0;$dictadoGraphics.DrawLine($dictadoWave,$dictadoX,32-$dictadoHalf,$dictadoX,32+$dictadoHalf)}
-    $dictadoStream=[IO.MemoryStream]::new();$dictadoBitmap.Save($dictadoStream,[Drawing.Imaging.ImageFormat]::Png);$dictadoFrames.Add($dictadoStream.ToArray())
-    foreach($dictadoResource in @($dictadoWave,$dictadoPearl,$dictadoFill,$dictadoCapsule,$dictadoRim,$dictadoGradient,$dictadoPath,$dictadoGraphics,$dictadoBitmap,$dictadoStream)) {$dictadoResource.Dispose()}
+    $dictaPearl=[Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(231,241,255))
+    $dictaGraphics.FillEllipse($dictaPearl,15,29,6,6)
+    $dictaWave=[Drawing.Pen]::new([Drawing.Color]::FromArgb(213,221,239),1.8);$dictaWave.StartCap='Round';$dictaWave.EndCap='Round'
+    $dictaHeights=@(5,10,16,12,7)
+    for($dictaIndex=0;$dictaIndex -lt 5;$dictaIndex++) {$dictaX=30+4.5*$dictaIndex;$dictaHalf=$dictaHeights[$dictaIndex]/2.0;$dictaGraphics.DrawLine($dictaWave,$dictaX,32-$dictaHalf,$dictaX,32+$dictaHalf)}
+    $dictaStream=[IO.MemoryStream]::new();$dictaBitmap.Save($dictaStream,[Drawing.Imaging.ImageFormat]::Png);$dictaFrames.Add($dictaStream.ToArray())
+    foreach($dictaResource in @($dictaWave,$dictaPearl,$dictaFill,$dictaCapsule,$dictaRim,$dictaGradient,$dictaPath,$dictaGraphics,$dictaBitmap,$dictaStream)) {$dictaResource.Dispose()}
 }
-$dictadoOutput=Join-Path (Split-Path $PSScriptRoot -Parent) 'assets/dictado.ico'
-$dictadoFile=[IO.File]::Create($dictadoOutput);$dictadoWriter=[IO.BinaryWriter]::new($dictadoFile)
-$dictadoWriter.Write([uint16]0);$dictadoWriter.Write([uint16]1);$dictadoWriter.Write([uint16]$dictadoFrames.Count)
-$dictadoOffset=6+16*$dictadoFrames.Count
-for($dictadoIndex=0;$dictadoIndex -lt $dictadoFrames.Count;$dictadoIndex++) {
-    $dictadoDimension=if($dictadoSizes[$dictadoIndex] -eq 256){0}else{$dictadoSizes[$dictadoIndex]}
-    $dictadoWriter.Write([byte]$dictadoDimension);$dictadoWriter.Write([byte]$dictadoDimension);$dictadoWriter.Write([uint16]0);$dictadoWriter.Write([uint16]1);$dictadoWriter.Write([uint16]32)
-    $dictadoWriter.Write([uint32]$dictadoFrames[$dictadoIndex].Length);$dictadoWriter.Write([uint32]$dictadoOffset);$dictadoOffset+=$dictadoFrames[$dictadoIndex].Length
+$dictaOutput=Join-Path (Split-Path $PSScriptRoot -Parent) 'assets/dicta.ico'
+$dictaFile=[IO.File]::Create($dictaOutput);$dictaWriter=[IO.BinaryWriter]::new($dictaFile)
+$dictaWriter.Write([uint16]0);$dictaWriter.Write([uint16]1);$dictaWriter.Write([uint16]$dictaFrames.Count)
+$dictaOffset=6+16*$dictaFrames.Count
+for($dictaIndex=0;$dictaIndex -lt $dictaFrames.Count;$dictaIndex++) {
+    $dictaDimension=if($dictaSizes[$dictaIndex] -eq 256){0}else{$dictaSizes[$dictaIndex]}
+    $dictaWriter.Write([byte]$dictaDimension);$dictaWriter.Write([byte]$dictaDimension);$dictaWriter.Write([uint16]0);$dictaWriter.Write([uint16]1);$dictaWriter.Write([uint16]32)
+    $dictaWriter.Write([uint32]$dictaFrames[$dictaIndex].Length);$dictaWriter.Write([uint32]$dictaOffset);$dictaOffset+=$dictaFrames[$dictaIndex].Length
 }
-foreach($dictadoFrame in $dictadoFrames){$dictadoWriter.Write($dictadoFrame)}
-$dictadoWriter.Dispose();$dictadoFile.Dispose()
+foreach($dictaFrame in $dictaFrames){$dictaWriter.Write($dictaFrame)}
+$dictaWriter.Dispose();$dictaFile.Dispose()

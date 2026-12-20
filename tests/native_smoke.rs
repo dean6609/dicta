@@ -1,15 +1,14 @@
 //! Optional local/CI smoke. Input is synthetic silence, not a user's voice.
-use dictado_lite::engine::{verify_model, Backend, Cancellation, Engine, Error};
+use dicta::engine::{verify_model, Backend, Cancellation, Engine, Error};
 use std::path::PathBuf;
 use std::time::Duration;
 
 #[test]
-#[ignore = "requires DICTADO_TEST_MODEL pointing to the hash-verified pinned weights"]
+#[ignore = "requires DICTA_TEST_MODEL pointing to the hash-verified pinned weights"]
 fn model_run_cancel_and_reload() {
-    let path =
-        PathBuf::from(std::env::var_os("DICTADO_TEST_MODEL").expect("Set DICTADO_TEST_MODEL"));
+    let path = PathBuf::from(std::env::var_os("DICTA_TEST_MODEL").expect("Set DICTA_TEST_MODEL"));
     verify_model(&path).expect("pinned model integrity");
-    let backend = if std::env::var_os("DICTADO_TEST_CPU").is_some() {
+    let backend = if std::env::var_os("DICTA_TEST_CPU").is_some() {
         Backend::Cpu
     } else {
         Backend::Gpu

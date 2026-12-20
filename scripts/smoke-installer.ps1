@@ -5,7 +5,7 @@ if (!$Installer) {
     $Installer = (Get-ChildItem (Join-Path $projectRoot 'artifacts/*-Setup.exe') | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName
 }
 if (!$Installer) { throw 'Build the installer first' }
-$qaRoot = Join-Path $env:LOCALAPPDATA 'Programs/DictadoLite-QA'
+$qaRoot = Join-Path $env:LOCALAPPDATA 'Programs/Dicta-QA'
 $fixture = Join-Path $qaRoot 'preserve-smoke.txt'
 if (Test-Path -LiteralPath $fixture) { throw 'Refusing to replace an existing QA fixture' }
 function Invoke-Setup {
@@ -23,9 +23,9 @@ Set-Content -LiteralPath $fixture -Value 'installer-smoke-owned-fixture' -Encodi
 try {
     Invoke-Setup $Installer @('--quiet','--test')
     if ((Get-Content -LiteralPath $fixture -Raw).Trim() -ne 'installer-smoke-owned-fixture') { throw 'Upgrade failed to preserve unowned content' }
-    Invoke-Setup (Join-Path $projectRoot 'target/release/dictado-setup.exe') @('--remove','--quiet','--test')
+    Invoke-Setup (Join-Path $projectRoot 'target/release/dicta-setup.exe') @('--remove','--quiet','--test')
     if (!(Test-Path -LiteralPath $fixture)) { throw 'Uninstall deleted unowned content' }
-    if (Test-Path (Join-Path $qaRoot 'dictado-lite.exe')) { throw 'Uninstall left an owned application file' }
+    if (Test-Path (Join-Path $qaRoot 'dicta.exe')) { throw 'Uninstall left an owned application file' }
 } finally {
     # Remove only the fixture created above, never recursively delete the QA root.
     if ((Test-Path -LiteralPath $fixture) -and (Get-Content -LiteralPath $fixture -Raw).Trim() -eq 'installer-smoke-owned-fixture') {

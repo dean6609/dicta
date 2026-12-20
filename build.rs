@@ -1,7 +1,7 @@
 //! Compile owned Windows icon/manifest using the already selected native tools.
 use std::{env, path::PathBuf, process::Command};
 fn main() {
-    for path in ["assets/app.rc", "assets/app.manifest", "assets/dictado.ico"] {
+    for path in ["assets/app.rc", "assets/app.manifest", "assets/dicta.ico"] {
         println!("cargo:rerun-if-changed={path}");
     }
     if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {

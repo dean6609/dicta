@@ -44,5 +44,5 @@ if ($LASTEXITCODE -ne 0) { throw 'Native build failed' }
 cmake --install $buildRoot --config Release --prefix $prefix
 if ($LASTEXITCODE -ne 0) { throw 'Native install failed' }
 $env:TRANSCRIBE_DIR = $prefix
-$env:DICTADO_GNU = if ($Gnu) { '1' } else { '0' }
+$env:DICTA_GNU = if ($Gnu) { '1' } else { '0' }
 Write-Output "Native engine ready: $prefix"

@@ -243,15 +243,15 @@ fn pump(
         CLASS.call_once(|| {
             RegisterClassW(&WNDCLASSW {
                 hInstance: instance,
-                lpszClassName: w!("DictadoClipboardOwner"),
+                lpszClassName: w!("DictaClipboardOwner"),
                 lpfnWndProc: Some(procedure),
                 ..Default::default()
             });
         });
         let hwnd = CreateWindowExW(
             WINDOW_EX_STYLE(0),
-            w!("DictadoClipboardOwner"),
-            w!("Dictado Clipboard"),
+            w!("DictaClipboardOwner"),
+            w!("Dicta Clipboard"),
             WINDOW_STYLE(0),
             0,
             0,
@@ -394,13 +394,13 @@ mod tests {
             let instance = HINSTANCE(GetModuleHandleW(None).unwrap().0);
             RegisterClassW(&WNDCLASSW {
                 hInstance: instance,
-                lpszClassName: w!("DictadoClipboardTest"),
+                lpszClassName: w!("DictaClipboardTest"),
                 lpfnWndProc: Some(default_procedure),
                 ..Default::default()
             });
             let hwnd = CreateWindowExW(
                 WINDOW_EX_STYLE(0),
-                w!("DictadoClipboardTest"),
+                w!("DictaClipboardTest"),
                 w!("Clipboard test"),
                 WINDOW_STYLE(0),
                 0,

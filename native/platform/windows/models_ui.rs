@@ -253,7 +253,7 @@ pub fn run(
         let instance = HINSTANCE(GetModuleHandleW(None)?.0);
         RegisterClassW(&WNDCLASSW {
             hInstance: instance,
-            lpszClassName: w!("DictadoModels"),
+            lpszClassName: w!("DictaModels"),
             lpfnWndProc: Some(procedure),
             hbrBackground: GetSysColorBrush(COLOR_BTNFACE),
             hCursor: LoadCursorW(None, IDC_ARROW)?,
@@ -261,11 +261,8 @@ pub fn run(
         });
         let hwnd = CreateWindowExW(
             WS_EX_DLGMODALFRAME,
-            w!("DictadoModels"),
-            pw(&wide(text(
-                "Dictado Lite · Modelos",
-                "Dictado Lite · Models",
-            ))),
+            w!("DictaModels"),
+            pw(&wide(text("Dicta · Modelos", "Dicta · Models"))),
             WS_CAPTION | WS_SYSMENU,
             CW_USEDEFAULT,
             CW_USEDEFAULT,

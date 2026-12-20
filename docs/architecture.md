@@ -1,6 +1,6 @@
 # Native architecture
 
-Dictado Lite is a Rust core with a native C++ recognition engine and no web
+Dicta is a Rust core with a native C++ recognition engine and no web
 runtime. On Windows it is a tray application; on Linux and macOS the same core
 builds a terminal binary. Model weights are downloaded separately.
 
@@ -36,7 +36,7 @@ The indicator does not take focus. Its microphone bars use actual input levels.
 The tray controls shortcut, microphone, model, optional cleanup and startup.
 The model unloads after idle time. Hidden UI does not run an animation timer.
 
-`dictado-lite --record` is the same capture, recognition and cleanup without
+`dicta --record` is the same capture, recognition and cleanup without
 a window: it records until Enter or a time limit and prints the text. It is the
 whole user interface on Linux and macOS.
 
@@ -55,14 +55,19 @@ Setup downloads or reuses the selected model before replacing an installation.
 New installers contain no weights. Partial downloads never become active models.
 Upgrade and uninstall operate on manifest-owned files and preserve unrelated files.
 
-Program files live in %LOCALAPPDATA%/Programs/DictadoLite on Windows and in
-~/.local/lib/dictado-lite (command linked from ~/.local/bin) when the Linux or
+Program files live in %LOCALAPPDATA%/Programs/Dicta on Windows and in
+~/.local/lib/dicta (command linked from ~/.local/bin) when the Linux or
 macOS package is installed with install.sh. Settings, the word
 list and models live in the per-user data folder and survive uninstall:
-%LOCALAPPDATA%/DictadoLite on Windows, ~/Library/Application Support/DictadoLite
-on macOS and $XDG_DATA_HOME/dictado-lite (default ~/.local/share/dictado-lite)
-on Linux. Handy installations and caches are separate. See
-[model metadata](models.md) and [release steps](releasing.md).
+%LOCALAPPDATA%/Dicta on Windows, ~/Library/Application Support/Dicta
+on macOS and $XDG_DATA_HOME/dicta (default ~/.local/share/dicta)
+on Linux. When migrating from an earlier Dictado Lite install, Dicta copies
+missing settings and replacements and links or copies cached GGUF models from
+the legacy folder without deleting legacy user files or overwriting existing
+Dicta files. On Windows, Setup also removes manifest-owned files from
+%LOCALAPPDATA%/Programs/DictadoLite and hands over the Start with Windows entry
+so both apps do not run side by side. Handy installations and caches remain
+separate. See [model metadata](models.md) and [release steps](releasing.md).
 
 ## Engine builds
 

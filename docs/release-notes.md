@@ -1,40 +1,31 @@
-## Dictado Lite 0.4.0
+## Dicta 0.5.0
 
-Updated recognition engine and speech models.
+Dictado Lite is now **Dicta**, with packages for Windows, Linux and macOS and automatic data migration from earlier installs.
 
-### What's new
+### What changed
 
-- **New engine (transcribe.cpp 0.6.0):** adds support for newer model families
-  while keeping the same native app, shortcut, cleanup and text insertion.
-- **Parakeet Ultra is the new recommended model:** Moondream's post-training of
-  Parakeet TDT 0.6B v3 keeps the same 25 European languages and ~706 MiB size,
-  with lower error rates in upstream benchmarks, including background noise
-  and long recordings. Previously downloaded Parakeet TDT v3, Qwen3-ASR and
-  Whisper medium models keep working. A few updated entries in the full catalog
-  (including Whisper large-v3-turbo and several Canary and Moonshine
-  conversions) must be downloaded again; old cached files are left untouched.
-- **Updated model catalog:** 78 speech models, adding Cohere Transcribe 2 and
-  Cohere Transcribe 2 Nano (14 languages, automatic language detection,
-  verbatim and clean model styles; the app uses verbatim and its own cleanup),
-  Nemotron Labs Unified ASR, GigaAM Multilingual v2 and Granite Speech 5.0.
-  Recommended alternatives are Cohere Transcribe 2 Nano, Qwen3-ASR 0.6B and
-  Whisper large-v3-turbo; Nemotron Streaming 3.5 is no longer recommended.
-- **Notices:** added the Silero VAD license and updated the recommended model
-  attribution (Moondream Parakeet Ultra, CC BY 4.0).
+- **New name and repository:** renamed the project, binaries (`dicta`, `dicta-setup`) and repository to `dean6609/dicta`. Earlier releases (`dictado-v0.1.0` through `dictado-v0.4.0`) remain unchanged as history.
+- **Automatic data migration:** on first run or install, Dicta copies missing `settings.json` and `replacements.txt` files and links or copies cached `.gguf` models from the previous Dictado Lite data folder (`%LOCALAPPDATA%\DictadoLite`, `~/Library/Application Support/DictadoLite` or `~/.local/share/dictado-lite`) without deleting legacy files or re-downloading models.
+- **Clean Windows handover:** `Dicta-0.5.0-Setup.exe` closes any running Dictado Lite instance, installs Dicta into `%LOCALAPPDATA%\Programs\Dicta`, removes manifest-owned files from the old `%LOCALAPPDATA%\Programs\DictadoLite` folder and moves an enabled Start with Windows entry to Dicta so both apps never run side by side.
+- **Linux and macOS coexistence:** `install.sh` installs into `~/.local/lib/dicta` and `~/.local/bin/dicta`, migrates settings and models from the old folder and leaves any existing `dictado-lite` install untouched.
+- **Engine and models:** keeps `transcribe.cpp 0.6.0` and the 78-model GGUF catalog with **Parakeet Ultra Q8_0** as the default model.
 
-### Download
+### Downloads
 
-- **Windows x64:** download **Dictado-Lite-0.4.0-Setup.exe**, run it and
-  choose your model. Existing installations can be updated with the same
-  setup. Vulkan acceleration is used when available, with CPU fallback.
-- **Linux x64:** download **Dictado-Lite-0.4.0-Linux-x64.tar.gz**, unpack it
-  and run `./install.sh`. Needs glibc 2.35 or newer (Ubuntu 22.04, Debian 12,
-  Fedora 36 and later) and ALSA; recognition runs on the CPU.
-- **macOS on Apple Silicon:** download
-  **Dictado-Lite-0.4.0-macOS-arm64.tar.gz**, unpack it and run
-  `./install.sh`. Recognition uses Metal.
+| Platform | File | Size | Notes |
+| --- | --- | --- | --- |
+| **Windows x64** (tray app) | `Dicta-0.5.0-Setup.exe` | `~57 MiB` | Per-user installer, `Ctrl + Space` dictation, Vulkan or CPU |
+| **Linux x64** (CLI) | `Dicta-0.5.0-Linux-x64.tar.gz` | `~9.5 MiB` | Unpack and run `./install.sh`, `dicta --record`, glibc 2.35+ and ALSA, CPU |
+| **macOS arm64** (CLI) | `Dicta-0.5.0-macOS-arm64.tar.gz` | `~3.2 MiB` | Unpack and run `./install.sh`, `dicta --record`, Apple Silicon, Metal + CPU fallback |
 
-No administrator rights are required. Settings and downloaded models survive
-uninstall. No package is code-signed yet: Windows may show a SmartScreen
-warning, and the macOS installer clears the download quarantine flag on its
-own copy. Application code is MIT; downloaded models have their own licenses.
+### Install and upgrade
+
+- **Windows:** run `Dicta-0.5.0-Setup.exe`. Settings, `replacements.txt` and downloaded models migrate automatically to `%LOCALAPPDATA%\Dicta` and survive updates and uninstalls.
+- **Linux and macOS:** unpack the archive and run `./install.sh` (installs in `~/.local`; `--uninstall` keeps settings and models).
+
+### Notes
+
+- No administrator rights are needed.
+- No model weights are bundled in any package. Models are downloaded on demand with SHA-256 checks and keep their own licenses.
+- Packages are not code-signed yet. Windows may show a SmartScreen warning, and `install.sh` clears the macOS download quarantine flag on its own copy.
+- Application code is MIT licensed. See `NOTICE` and `THIRD_PARTY_NOTICES.md`.
