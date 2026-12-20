@@ -171,7 +171,7 @@ checksum = "0c87e182de0887fd5361989c677c4e8f5000cd9491d6d563161a8f3a5519fc7f"
 
 [[package]]
 name = "dictado-lite"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "cpal",
  "earshot",
@@ -799,9 +799,9 @@ dependencies = [
 
 [[package]]
 name = "transcribe-cpp-sys"
-version = "0.2.4"
+version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1c6946c7bf90046fc51e5bc25373a4f6270ca10fdcf4f35b1174075e43c535b5"
+checksum = "7f20aca77f01e07a7080ee850286b03518e65514b7478348287d2c7a7c69473e"
 dependencies = [
  "cmake",
  "serde_json",

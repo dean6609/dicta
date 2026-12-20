@@ -1,5 +1,5 @@
 [
-  "handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf",
+  "handy-computer/cohere-transcribe-2.0-nano-gguf",
   "handy-computer/Qwen3-ASR-0.6B-gguf",
-  "handy-computer/whisper-medium-gguf"
+  "handy-computer/whisper-large-v3-turbo-gguf"
 ]

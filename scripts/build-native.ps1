@@ -13,11 +13,12 @@ if ($Gnu) {
     $env:RUSTFLAGS = '-C linker-flavor=ld -C link-self-contained=yes'
 }
 if ($Vulkan) { $env:VULKAN_SDK = Join-Path $toolsRoot 'vulkan' }
-$sourceRoot = Join-Path $toolsRoot 'catalog-source/transcribe-cpp-sys-0.2.4'
+$crateVersion = '0.6.0'
+$sourceRoot = Join-Path $toolsRoot "catalog-source/transcribe-cpp-sys-$crateVersion"
 if (!(Test-Path $sourceRoot)) {
-    $archive = Join-Path $toolsRoot 'transcribe-cpp-sys-0.2.4.crate'
-    if (!(Test-Path $archive)) { Invoke-WebRequest 'https://crates.io/api/v1/crates/transcribe-cpp-sys/0.2.4/download' -OutFile $archive }
-    if ((Get-FileHash $archive).Hash -ne '1c6946c7bf90046fc51e5bc25373a4f6270ca10fdcf4f35b1174075e43c535b5') { throw 'Native source hash mismatch' }
+    $archive = Join-Path $toolsRoot "transcribe-cpp-sys-$crateVersion.crate"
+    if (!(Test-Path $archive)) { Invoke-WebRequest "https://crates.io/api/v1/crates/transcribe-cpp-sys/$crateVersion/download" -OutFile $archive }
+    if ((Get-FileHash $archive).Hash -ne '7f20aca77f01e07a7080ee850286b03518e65514b7478348287d2c7a7c69473e') { throw 'Native source hash mismatch' }
     New-Item -ItemType Directory -Force (Split-Path $sourceRoot -Parent) | Out-Null
     tar -xzf $archive -C (Split-Path $sourceRoot -Parent)
     if ($LASTEXITCODE -ne 0) { throw 'Native source extraction failed' }
@@ -27,6 +28,11 @@ $flavor = if ($Gnu) { 'gnu' } else { 'msvc' }
 $gpu = if ($Vulkan) { 'vulkan' } else { 'cpu' }
 $buildRoot = Join-Path $toolsRoot "catalog-build-$flavor-$gpu"
 $prefix = Join-Path $toolsRoot "catalog-$flavor-$gpu"
+$buildCache = Join-Path $buildRoot 'CMakeCache.txt'
+if ((Test-Path $buildCache) -and !(Select-String -LiteralPath $buildCache -SimpleMatch "transcribe-cpp-sys-$crateVersion" -Quiet)) {
+    Remove-Item -LiteralPath $buildRoot -Recurse -Force
+    Remove-Item -LiteralPath $prefix -Recurse -Force -ErrorAction SilentlyContinue
+}
 $arguments = @('-S', $sourceRoot, '-B', $buildRoot, '-DCMAKE_BUILD_TYPE=Release', '-DTRANSCRIBE_INSTALL=ON', '-DTRANSCRIBE_BUILD_SHARED=ON', '-DTRANSCRIBE_GGML_BACKEND_DL=ON', '-DTRANSCRIBE_BUILD_TESTS=OFF', '-DTRANSCRIBE_BUILD_EXAMPLES=OFF', '-DTRANSCRIBE_BUILD_TOOLS=OFF', '-DTRANSCRIBE_USE_SYSTEM_BLAS=OFF', '-DTRANSCRIBE_X86_CONSERVATIVE=ON', '-DGGML_CPU_ALL_VARIANTS=OFF')
 $arguments += if ($Vulkan) { '-DTRANSCRIBE_VULKAN=ON' } else { '-DTRANSCRIBE_VULKAN=OFF' }
 if ($Gnu) { $arguments += @('-G', 'Ninja', '-DCMAKE_C_COMPILER=x86_64-w64-mingw32-clang', '-DCMAKE_CXX_COMPILER=x86_64-w64-mingw32-clang++') }

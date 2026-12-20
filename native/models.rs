@@ -20,6 +20,8 @@ pub struct Model {
     pub languages: Vec<String>,
     pub files: Vec<Weights>,
     pub default_quant: String,
+    #[serde(default)]
+    pub min_engine: String,
     pub capabilities: Capabilities,
     #[serde(default)]
     pub recommended: bool,
@@ -90,7 +92,7 @@ pub fn selected(id: &str) -> &'static Model {
 pub fn recommended() -> &'static Model {
     catalog()
         .iter()
-        .find(|m| m.id == "handy-computer/parakeet-tdt-0.6b-v3-gguf")
+        .find(|m| m.id == "handy-computer/parakeet-ultra-gguf")
         .expect("recommended model in catalog")
 }
 pub fn recommendations() -> Vec<usize> {
@@ -277,26 +279,63 @@ mod tests {
     use super::*;
     #[test]
     fn catalog_is_complete_and_pinned() {
-        assert!(catalog().len() > 60);
+        assert_eq!(catalog().len(), 78);
+        let version = |text: &str| -> (u32, u32, u32) {
+            let parts: Vec<u32> = text
+                .split('.')
+                .map(|part| part.parse().expect("numeric version component"))
+                .collect();
+            assert_eq!(parts.len(), 3, "three-part version");
+            (parts[0], parts[1], parts[2])
+        };
+        let engine = version(crate::engine::ENGINE_VERSION);
+        let mut keys = std::collections::HashSet::new();
         for model in catalog() {
-            let weights = model.weights();
             assert!(model.id.starts_with("handy-computer/") && !model.id.contains(".."));
             assert_eq!(model.revision.len(), 40);
             assert!(model.revision.bytes().all(|b| b.is_ascii_hexdigit()));
-            assert!(!weights.filename.contains(['/', '\\', ':']));
-            assert!(weights.size_bytes > 0);
-            assert_eq!(weights.sha256.len(), 64);
-            assert!(weights.sha256.bytes().all(|b| b.is_ascii_hexdigit()));
             assert!(!model.license.is_empty());
+            assert!(!model.languages.is_empty());
+            assert!(model
+                .files
+                .iter()
+                .any(|file| file.quant == model.default_quant));
+            assert!(version(&model.min_engine) <= engine);
+            let mut filenames = std::collections::HashSet::new();
+            for weights in &model.files {
+                assert!(!weights.filename.is_empty());
+                assert!(!weights.filename.contains(['/', '\\', ':']));
+                assert!(filenames.insert(weights.filename.as_str()));
+                assert!(weights.size_bytes > 0);
+                assert_eq!(weights.sha256.len(), 64);
+                assert!(weights.sha256.bytes().all(|b| b.is_ascii_hexdigit()));
+            }
+            assert!(keys.insert(model.key()));
         }
         assert_eq!(
             recommended().weights().size_bytes,
             crate::engine::MODEL_BYTES
         );
         assert_eq!(recommended().weights().sha256, crate::engine::MODEL_SHA256);
+        assert_eq!(
+            recommended().key(),
+            "handy-computer/parakeet-ultra-gguf/parakeet-ultra-Q8_0.gguf"
+        );
         let recommendations = recommendations();
-        assert!((1..=4).contains(&recommendations.len()));
+        assert_eq!(recommendations.len(), 4);
         assert_eq!(catalog()[recommendations[0]].key(), recommended().key());
+        let alternatives: Vec<&str> = recommendations[1..]
+            .iter()
+            .map(|&index| catalog()[index].id.as_str())
+            .collect();
+        assert_eq!(
+            alternatives,
+            [
+                "handy-computer/cohere-transcribe-2.0-nano-gguf",
+                "handy-computer/Qwen3-ASR-0.6B-gguf",
+                "handy-computer/whisper-large-v3-turbo-gguf",
+            ]
+        );
         let unique: std::collections::HashSet<_> = recommendations.iter().collect();
         assert_eq!(unique.len(), recommendations.len());
     }

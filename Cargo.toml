@@ -1,6 +1,6 @@
 [package]
 name = "dictado-lite"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 rust-version = "1.99"
 license = "MIT"
@@ -28,7 +28,7 @@ rubato = "=0.16.2"
 earshot = "=1.2.2"
 
 [target.'cfg(windows)'.dependencies]
-transcribe-cpp-sys = { version = "=0.2.4", default-features = false, features = ["dynamic-backends"] }
+transcribe-cpp-sys = { version = "=0.6.0", default-features = false, features = ["dynamic-backends"] }
 windows = { version = "=0.61.3", features = [
   "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_LibraryLoader",
   "Win32_System_Threading", "Win32_System_DataExchange", "Win32_System_Memory",
@@ -40,10 +40,10 @@ windows = { version = "=0.61.3", features = [
 ] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-transcribe-cpp-sys = { version = "=0.2.4", default-features = false }
+transcribe-cpp-sys = { version = "=0.6.0", default-features = false }
 
 [target.'cfg(target_os = "macos")'.dependencies]
-transcribe-cpp-sys = { version = "=0.2.4", default-features = false, features = ["metal"] }
+transcribe-cpp-sys = { version = "=0.6.0", default-features = false, features = ["metal"] }
 
 [profile.release]
 lto = "thin"

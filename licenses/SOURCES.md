@@ -16,9 +16,14 @@
   archives selected by Cargo.lock during packaging, accompanied by generated
   RUST-DEPENDENCIES.txt in the installer. Build-only dependencies are also listed.
 - transcribe.cpp and ggml: exact native MIT notices retained in this directory.
-  Native source is transcribe-cpp-sys 0.2.4, upstream commit
-  4807edaf210d0d7e8a6f7fb2a44b65966a2797f0. scripts/build-native.ps1 pins
-  the crates.io archive hash; scripts/prepare-native.ps1 applies its header fix.
+  Native source is transcribe-cpp-sys 0.6.0, upstream commit
+  fcdf11ce393741db1bf7a84c9d3b6d74c6684866. scripts/build-native.ps1 pins
+  the crates.io archive hash; scripts/prepare-native.ps1 keeps the Vulkan
+  header fix as a safeguard.
+- Silero VAD 6.2.3 (MIT, Copyright (c) 2020-present Silero Team): ported in
+  transcribe-cpp-sys 0.6.0 at src/transcribe-vad.cpp; license text at
+  src/third_party/silero_vad/LICENSE and in licenses/silero-vad-LICENSE.txt
+  (upstream snakers4/silero-vad tag v6.2.3).
 - Model: exact pin, conversion attribution and source links in models/manifest.json.
 
 These notices retain third-party ownership; no third-party authorship is claimed.

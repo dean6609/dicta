@@ -26,12 +26,12 @@ lives in the tray icon next to the clock.
 
 ## Install
 
-1. Download **Dictado-Lite-0.3.0-Setup.exe** from the [latest release](https://github.com/dean6609/dictado-lite/releases/latest).
+1. Download **Dictado-Lite-0.4.0-Setup.exe** from the [latest release](https://github.com/dean6609/dictado-lite/releases/latest).
 2. Run it and pick a speech model. The recommended one works well for most
    people; you can switch later.
 3. Open any app and press **Ctrl + Space**.
 
-Setup downloads the model once (about 705 MiB for the recommended one). After
+Setup downloads the model once (about 706 MiB for the recommended one). After
 that, recognition works offline. No administrator rights are needed.
 
 > [!NOTE]
@@ -74,7 +74,10 @@ pul request = pull request
 If you mix Spanish and English often, switch to **Qwen3-ASR 0.6B** from the
 tray: in our tests it kept English terms (*deploy*, *staging*, *pull request*)
 and did not split sentences at pauses, at about twice the recognition time of
-Parakeet on the CPU. Whisper also detects languages.
+Parakeet on the CPU. **Cohere Transcribe 2 Nano** is faster, detects the
+language automatically and covers 14 languages; the larger **Cohere Transcribe 2**
+handles mixed-language speech better on a capable GPU. Whisper detects many
+more languages.
 
 ## Linux and macOS
 
@@ -84,8 +87,8 @@ prints the text, so you can pipe it into `wl-copy`, `xclip` or `pbcopy`. The
 tray application, the global shortcut and typing into other apps are Windows
 only.
 
-1. Download **Dictado-Lite-0.3.0-Linux-x64.tar.gz** or
-   **Dictado-Lite-0.3.0-macOS-arm64.tar.gz** (Apple Silicon) from the
+1. Download **Dictado-Lite-0.4.0-Linux-x64.tar.gz** or
+   **Dictado-Lite-0.4.0-macOS-arm64.tar.gz** (Apple Silicon) from the
    [latest release](https://github.com/dean6609/dictado-lite/releases/latest).
 2. Unpack it and run the installer. It installs for your user only, in
    `~/.local`, and offers to download the recommended model:
@@ -120,5 +123,6 @@ engine. Original attribution is kept in [NOTICE](NOTICE) and the
 [third-party notices](THIRD_PARTY_NOTICES.md).
 
 Speech models are downloaded separately and keep their own licenses. The
-recommended NVIDIA Parakeet v3 model is CC BY 4.0, converted to GGUF by
-handy-computer. No model weights are included in the installer.
+recommended Moondream Parakeet Ultra model is a post-trained derivative of
+NVIDIA Parakeet TDT 0.6B v3, CC BY 4.0, converted to GGUF by handy-computer. No
+model weights are included in the installer.
