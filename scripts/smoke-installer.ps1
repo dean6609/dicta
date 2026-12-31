@@ -16,7 +16,7 @@ function Invoke-Setup {
 Invoke-Setup $Installer @('--quiet','--test')
 $manifest = Get-Content (Join-Path $qaRoot 'installed-files.json') -Raw | ConvertFrom-Json
 if ($manifest.files.name -match '\.gguf$') { throw 'Installer must not bundle weights' }
-foreach ($name in 'NOTICE','LICENSE','THIRD_PARTY_NOTICES.md','models/catalog.json','licenses/miniz-LICENSE.txt') {
+foreach ($name in 'NOTICE','LICENSE','THIRD_PARTY_NOTICES.md','licenses/miniz-LICENSE.txt') {
     if (!(Test-Path -LiteralPath (Join-Path $qaRoot $name))) { throw "Missing notice/metadata: $name" }
 }
 Set-Content -LiteralPath $fixture -Value 'installer-smoke-owned-fixture' -Encoding ascii

@@ -8,9 +8,7 @@ try {
     foreach ($name in 'dicta.exe','ggml-base.dll','ggml-cpu.dll','ggml.dll','libtranscribe.dll') { Copy-Item -LiteralPath (Join-Path 'target/release' $name) $stage }
     if (Test-Path target/release/ggml-vulkan.dll) {Copy-Item target/release/ggml-vulkan.dll $stage}
     foreach ($name in 'libc++.dll','libunwind.dll') { if (Test-Path (Join-Path 'target/release' $name)) {Copy-Item -LiteralPath (Join-Path 'target/release' $name) $stage} }
-    Copy-Item -LiteralPath 'target/release/dicta-setup.exe' (Join-Path $stage 'dicta-uninstall.exe')
-    New-Item -ItemType Directory -Path (Join-Path $stage 'models'),(Join-Path $stage 'licenses/rust') | Out-Null
-    Copy-Item models/manifest.json,models/catalog.json,models/recommended.json (Join-Path $stage 'models')
+    New-Item -ItemType Directory -Path (Join-Path $stage 'licenses/rust') | Out-Null
     Copy-Item LICENSE,NOTICE,THIRD_PARTY_NOTICES.md $stage
     Copy-Item licenses/* (Join-Path $stage 'licenses') -Recurse -Force
     $triple = rustc -vV | Select-String '^host: ' | ForEach-Object {$_.Line.Substring(6).Trim()}
@@ -44,8 +42,12 @@ try {
     $out = [System.IO.File]::Open($target,[System.IO.FileMode]::Create,[System.IO.FileAccess]::Write,[System.IO.FileShare]::None)
     $manifest = [ordered]@{product='dean6609/dicta';version=$version;files=@()}
     try {
-        $stub = [System.IO.File]::OpenRead((Join-Path $projectRoot 'target/release/dicta-setup.exe'))
+        $stubPath = Join-Path $projectRoot 'target/release/dicta-setup.exe'
+        $stubLength = (Get-Item -LiteralPath $stubPath).Length
+        $stubSha256 = (Get-FileHash -LiteralPath $stubPath -Algorithm SHA256).Hash.ToLowerInvariant()
+        $stub = [System.IO.File]::OpenRead($stubPath)
         try {$stub.CopyTo($out)} finally {$stub.Dispose()}
+        $manifest.files += [ordered]@{name='dicta-uninstall.exe';bytes=$stubLength;sha256=$stubSha256;offset=0}
         foreach ($file in $files) {
             $entry = [ordered]@{name=$file.FullName.Substring($stage.Length+1).Replace('\','/');bytes=$file.Length;sha256=(Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant();offset=$out.Position}
             $manifest.files += $entry

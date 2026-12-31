@@ -46,6 +46,8 @@ transcribe-cpp-sys = { version = "=0.6.0", default-features = false }
 transcribe-cpp-sys = { version = "=0.6.0", default-features = false, features = ["metal"] }
 
 [profile.release]
-lto = "thin"
+opt-level = "z"
+lto = true
 codegen-units = 1
+panic = "abort"
 strip = true

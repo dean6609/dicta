@@ -101,8 +101,6 @@ pub fn open(path: &Path) -> Result<(File, Manifest)> {
             "licenses/CC-BY-4.0.txt",
             "NOTICE",
             "THIRD_PARTY_NOTICES.md",
-            "models/catalog.json",
-            "models/recommended.json",
         ]
         .iter()
         .any(|name| !manifest.files.iter().any(|e| e.name == *name))
@@ -310,6 +308,64 @@ mod tests {
         fs::remove_file(stage.join("keep.txt")).unwrap();
         fs::remove_dir(stage).unwrap();
         fs::remove_file(source).unwrap();
+        fs::remove_dir(root).unwrap();
+    }
+    #[test]
+    fn open_and_extract_accept_entry_at_offset_zero_followed_by_second_entry() {
+        let root = std::env::temp_dir().join(format!(
+            "dicta-payload-zero-test-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir(&root).unwrap();
+        let pack = root.join("Setup.exe");
+        let files: [(&str, &[u8]); 6] = [
+            ("dicta-uninstall.exe", b"stub-image-bytes"),
+            ("dicta.exe", b"app-image-bytes"),
+            ("LICENSE", b"MIT"),
+            ("licenses/CC-BY-4.0.txt", b"CC-BY"),
+            ("NOTICE", b"notice"),
+            ("THIRD_PARTY_NOTICES.md", b"third-party"),
+        ];
+        let mut bytes = Vec::new();
+        let mut entries = Vec::new();
+        for (name, data) in files {
+            let offset = bytes.len() as u64;
+            bytes.extend_from_slice(data);
+            entries.push(Entry {
+                name: name.into(),
+                bytes: data.len() as u64,
+                sha256: format!("{:x}", Sha256::digest(data)),
+                offset,
+            });
+        }
+        assert_eq!(entries[0].offset, 0);
+        assert_eq!(entries[1].offset, files[0].1.len() as u64);
+        let manifest = Manifest {
+            product: PRODUCT.into(),
+            version: "0.5.0".into(),
+            files: entries,
+        };
+        let json = serde_json::to_vec(&manifest).unwrap();
+        bytes.extend_from_slice(&json);
+        bytes.extend_from_slice(&(json.len() as u64).to_le_bytes());
+        bytes.extend_from_slice(MAGIC);
+        fs::write(&pack, &bytes).unwrap();
+
+        let (mut file, opened) = open(&pack).unwrap();
+        let stage = root.join("stage");
+        fs::create_dir(&stage).unwrap();
+        extract(&mut file, &opened, &stage, |_, _| true).unwrap();
+        for (name, data) in files {
+            assert_eq!(fs::read(stage.join(name)).unwrap(), data);
+        }
+        drop(file);
+        remove_files(&stage, &opened).unwrap();
+        fs::remove_dir(stage).unwrap();
+        fs::remove_file(pack).unwrap();
         fs::remove_dir(root).unwrap();
     }
 }
