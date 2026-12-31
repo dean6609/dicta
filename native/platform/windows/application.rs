@@ -152,13 +152,9 @@ impl Application {
         }
     }
     fn run_options(&self) -> RunOptions {
-        if self.config.cleanup {
-            RunOptions {
-                cleanup: true,
-                vocabulary: Conservative::load().vocabulary_owned(),
-            }
-        } else {
-            RunOptions::default()
+        RunOptions {
+            cleanup: true,
+            vocabulary: Conservative::load().vocabulary_owned(),
         }
     }
     pub fn wav(&mut self, path: PathBuf, target: HWND) {
@@ -275,11 +271,7 @@ impl Application {
                     self.recognition = Some(
                         serde_json::json!({"backend":completion.backend,"load_ms":completion.load_ms,"inference_ms":completion.inference_ms,"voice_score":completion.voice_score}),
                     );
-                    let text = if self.config.cleanup {
-                        Conservative::load().clean(&text)
-                    } else {
-                        text
-                    };
+                    let text = Conservative::load().clean(&text);
                     self.last_text = Some(text.clone());
                     if !menu_open && unsafe { GetForegroundWindow() } != self.target {
                         self.fail("Cambió la ventana de destino. El texto no se ha pegado.");
