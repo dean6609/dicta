@@ -116,6 +116,12 @@ fn bare_filler(token: &str) -> Option<(Option<char>, bool)> {
         None
     }
 }
+fn mid_sentence_filler(token: &str) -> bool {
+    matches!(
+        token,
+        "eh" | "ehh" | "ehhh" | "uh" | "uhh" | "uhhh" | "um" | "umm" | "ummm"
+    )
+}
 fn apply_pending(token: &str, prefix: Option<char>, cap: bool) -> String {
     let mut out = if cap {
         let mut capitalized = String::with_capacity(token.len());
@@ -383,6 +389,15 @@ impl TextCleaner for Conservative {
                     }
                 }
             }
+            if i > 0
+                && i + 1 < tokens.len()
+                && mid_sentence_filler(token)
+                && !filler(tokens[i - 1])
+                && !filler(tokens[i + 1])
+                && bare_filler(tokens[i + 1]).is_none()
+            {
+                continue;
+            }
             let emitted: Cow<'_, str> = if pending_prefix.is_some() || pending_cap {
                 let prefix = pending_prefix.take();
                 let cap = std::mem::take(&mut pending_cap);
@@ -579,11 +594,38 @@ mod tests {
         }
     }
     #[test]
+    fn removes_bare_mid_sentence_fillers() {
+        let cleaner = Conservative::default();
+        for (before, after) in [
+            (
+                "por favor eh manda a actualizar",
+                "por favor manda a actualizar",
+            ),
+            (
+                "Como implementación eh con los agentes",
+                "Como implementación con los agentes",
+            ),
+            (
+                "para análisis eh que no requieran código",
+                "para análisis que no requieran código",
+            ),
+            (
+                "puedes eh utilizar Neon en High.",
+                "puedes utilizar Neon en High.",
+            ),
+            ("el eh el archivo", "el archivo"),
+        ] {
+            assert_eq!(cleaner.clean(before), after, "{before:?}");
+        }
+    }
+    #[test]
     fn preserves_meaning_names_dates_negation_english_and_code() {
         let cleaner = Conservative::default();
         for original in [
             "Bueno, como siempre, pues lo revisamos.",
             "eh, mm, ha, um, uh, son sonidos ambiguos.",
+            "¿No podemos quitar «eh» del texto?",
+            "¿En serio eh?",
             "Laura García revisa el API y README de GitHub.",
             "no voy mañana no voy mañana",
             "very very very very very very",
