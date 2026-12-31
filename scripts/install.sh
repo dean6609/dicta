@@ -151,7 +151,12 @@ esac
 if ! ls "$data/models" 2>/dev/null | grep -q '\.gguf$'; then
     answer=n
     if [ -t 0 ]; then
-        printf "Download the recommended speech model now (about 706 MiB)? [Y/n] "
+        if [ "$(uname -s)" = Darwin ]; then
+            rec_size="about 2.2 GiB"
+        else
+            rec_size="about 503 MiB"
+        fi
+        printf "Download the recommended speech model now (%s)? [Y/n] " "$rec_size"
         read -r answer || answer=n
         answer=${answer:-y}
     fi

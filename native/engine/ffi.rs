@@ -14,6 +14,12 @@ pub enum Backend {
     Cpu,
 }
 
+#[derive(Clone, Debug, Default)]
+pub struct RunOptions {
+    pub cleanup: bool,
+    pub vocabulary: Vec<String>,
+}
+
 #[derive(Clone, Default, Debug)]
 pub struct Cancellation(Arc<AtomicBool>);
 impl Cancellation {
@@ -35,6 +41,8 @@ pub struct Engine {
     session: NonNull<sys::transcribe_session>,
     pub backend: String,
     language: Option<CString>,
+    supports_transcript_style: bool,
+    supports_vocabulary: bool,
 }
 // SAFETY: unique ownership; every compute call requires &mut self. The worker
 // moves the engine but never exposes it concurrently to another thread.
@@ -114,24 +122,58 @@ impl Engine {
                 sys::transcribe_model_free(model.as_ptr());
                 return Err(Error::message("Null session"));
             };
+            let supports_transcript_style = sys::transcribe_model_supports(
+                model.as_ptr(),
+                sys::transcribe_feature::TRANSCRIBE_FEATURE_TRANSCRIPT_STYLE,
+            );
+            let supports_vocabulary = sys::transcribe_model_supports(
+                model.as_ptr(),
+                sys::transcribe_feature::TRANSCRIBE_FEATURE_VOCABULARY,
+            );
             Ok(Self {
                 model,
                 session,
                 backend: string(sys::transcribe_model_backend(model.as_ptr())),
                 language,
+                supports_transcript_style,
+                supports_vocabulary,
             })
         }
     }
 
     pub fn run(&mut self, samples: &[f32], cancel: &Cancellation) -> Result<String> {
+        self.run_with(samples, cancel, &RunOptions::default())
+    }
+
+    pub fn run_with(
+        &mut self,
+        samples: &[f32],
+        cancel: &Cancellation,
+        options: &RunOptions,
+    ) -> Result<String> {
         crate::audio::validate(samples)?;
         if cancel.cancelled() {
             return Err(Error::Cancelled);
         }
         let count = i32::try_from(samples.len()).map_err(Error::message)?;
+        let vocab_cstrings: Vec<CString> = if self.supports_vocabulary {
+            options
+                .vocabulary
+                .iter()
+                .map(|s| s.trim())
+                .filter(|s| {
+                    !s.is_empty() && !s.contains('\0') && !s.contains("<|") && !s.contains("|>")
+                })
+                .take(256)
+                .filter_map(|s| CString::new(s).ok())
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let vocab_ptrs: Vec<*const c_char> = vocab_cstrings.iter().map(|s| s.as_ptr()).collect();
         let flag = Arc::clone(&cancel.0);
-        // SAFETY: session is uniquely borrowed, PCM lives through the call,
-        // retained flag outlives callback, text copied before session reuse.
+        // SAFETY: session is uniquely borrowed, PCM and vocabulary C strings live
+        // through the call, retained flag outlives callback, text copied before reuse.
         unsafe {
             sys::transcribe_set_abort_callback(
                 self.session.as_ptr(),
@@ -140,14 +182,34 @@ impl Engine {
             );
             let mut params = std::mem::zeroed();
             sys::transcribe_run_params_init(&mut params);
+            params.timestamps = sys::transcribe_timestamp_kind::TRANSCRIBE_TIMESTAMPS_NONE;
             if let Some(language) = &self.language {
                 params.language = language.as_ptr();
+            }
+            if self.supports_transcript_style {
+                params.transcript_style = if options.cleanup {
+                    sys::transcribe_transcript_style::TRANSCRIBE_TRANSCRIPT_STYLE_CLEAN
+                } else {
+                    sys::transcribe_transcript_style::TRANSCRIBE_TRANSCRIPT_STYLE_VERBATIM
+                };
+            }
+            if !vocab_ptrs.is_empty() {
+                params.vocabulary = vocab_ptrs.as_ptr();
+                params.n_vocabulary = vocab_ptrs.len() as i32;
             }
             let status =
                 sys::transcribe_run(self.session.as_ptr(), samples.as_ptr(), count, &params);
             sys::transcribe_set_abort_callback(self.session.as_ptr(), None, std::ptr::null_mut());
             if cancel.cancelled() || sys::transcribe_was_aborted(self.session.as_ptr()) {
                 return Err(Error::Cancelled);
+            }
+            if status == sys::transcribe_status::TRANSCRIBE_ERR_OUTPUT_TRUNCATED
+                || status == sys::transcribe_status::TRANSCRIBE_ERR_OUTPUT_REPETITION
+            {
+                let text = string(sys::transcribe_full_text(self.session.as_ptr()));
+                if !text.trim().is_empty() {
+                    return Ok(text);
+                }
             }
             check(status)?;
             Ok(string(sys::transcribe_full_text(self.session.as_ptr())))

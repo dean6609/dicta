@@ -1,6 +1,8 @@
 # Models
 
-Setup offers the recommended **Parakeet Ultra Q8_0** download or a model picker.
+Setup automatically recommends **Cohere Transcribe 2** (`Q8_0`) on systems with
+a GPU (Vulkan on Windows, Metal on macOS) or **Cohere Transcribe 2 Nano**
+(`Q8_0`) on CPU-only systems, or lets the user open a model picker.
 The picker shows recommendations first and can expand to the full downloadable
 catalog. The tray can reopen it later. Cancelling a download preserves the
 previous selection. Models run locally and are kept separately from program files.
@@ -11,7 +13,7 @@ The bundled engine supports every catalog entry (`min_engine` no newer than
 
 | File | Purpose |
 | --- | --- |
-| models/manifest.json | Default model, download pin and attribution |
+| models/manifest.json | Default CPU and GPU models, download pins and attribution |
 | models/recommended.json | Initial recommendations |
 | models/catalog.json | ASR catalog adapted from Handy schema 2 (78 models) |
 
@@ -33,21 +35,27 @@ an existing installation.
 
 Models with language detection receive no forced language hint. Other models use
 a supported language derived from the display language, with a fallback.
-Output is not automatically translated.
+Output is not automatically translated. When cleanup is enabled, models that
+support transcript styles run in `CLEAN` mode (`VERBATIM` when disabled), and
+terms from `replacements.txt` are passed into native vocabulary biasing on
+models that support it before mechanical cleanup and whole-word replacements
+run.
 
 Recommendations:
 
-- **Parakeet Ultra** (default): Moondream's post-training of NVIDIA Parakeet TDT
-  0.6B v3, CC BY 4.0, converted by handy-computer. Similar size (~706 MiB) and
-  the same 25 European languages as v3, with lower error rates in upstream
-  benchmarks, including background noise and long recordings. It tends to lock
-  onto one language per recording and spells foreign terms phonetically.
-- **Cohere Transcribe 2 Nano** (Apache-2.0, 14 languages): fastest of the
-  recommended models, with automatic language detection. The model supports
-  verbatim and clean transcript styles; the app uses its default verbatim
-  output and applies its own optional cleanup. Its 2B sibling
-  (`cohere-transcribe-2.0-gguf`) handles mixed-language speech better but needs
-  a capable GPU.
+- **Cohere Transcribe 2** (GPU default, Apache-2.0, 14 languages, ~2,243 MiB):
+  high-accuracy 2.1B multilingual model with automatic language detection and
+  native `CLEAN` / `VERBATIM` transcript style support. Recommended automatically
+  when a hardware GPU is detected.
+- **Cohere Transcribe 2 Nano** (CPU default, Apache-2.0, 14 languages, ~503 MiB):
+  fast, lightweight 456M sibling with automatic language detection and native
+  `CLEAN` / `VERBATIM` transcript style support. Recommended automatically on
+  CPU-only systems.
+- **Parakeet Ultra** (CC BY 4.0, 25 European languages, ~706 MiB): Moondream's
+  post-training of NVIDIA Parakeet TDT 0.6B v3, converted by handy-computer.
+  Strong general dictation in European languages, including background noise and
+  long recordings. It tends to lock onto one language per recording and spells
+  foreign terms phonetically.
 - **Qwen3-ASR 0.6B**: for speech that mixes Spanish and English, Qwen3-ASR kept
   English terms and sentence structure across pauses in testing, at about twice
   Parakeet's CPU time. It also covers Chinese, Cantonese and other Asian
@@ -56,8 +64,9 @@ Recommendations:
   on CPU.
 
 The full catalog also includes other supported models such as Parakeet TDT v3,
-Cohere Transcribe 2 (2B), Nemotron Labs Unified, Voxtral, Canary and GigaAM.
-The user word list in `replacements.txt` fixes recurring terms with any model.
+Nemotron Labs Unified, Voxtral, Canary and GigaAM.
+The user word list in `replacements.txt` supports both `heard = written`
+replacements and plain terms for native vocabulary biasing.
 Available memory, languages and recognition quality depend on the selected
 model; catalog inclusion does not guarantee every model works fast on every PC.
 

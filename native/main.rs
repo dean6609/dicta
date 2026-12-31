@@ -3,7 +3,7 @@
 use dicta::{
     audio,
     cleanup::{Conservative, TextCleaner},
-    engine::{self, Backend, Worker},
+    engine::{self, Backend, RunOptions, Worker},
 };
 use serde::Serialize;
 use std::path::PathBuf;
@@ -159,16 +159,25 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         return Err("Repeat must be between 1 and 20".into());
     }
     let samples = audio::read_wav(&wav)?;
+    let cleanup = args.iter().any(|a| a == "--cleanup");
+    let run_options = if cleanup {
+        let _ = dicta::paths::migrate_legacy_data();
+        RunOptions {
+            cleanup: true,
+            vocabulary: Conservative::load().vocabulary_owned(),
+        }
+    } else {
+        RunOptions::default()
+    };
     let mut worker = Worker::start(model, backend);
     for id in 1..=repeat as u64 {
-        worker.submit(id, samples.clone())?;
+        worker.submit_with(id, samples.clone(), run_options.clone())?;
         let result = worker.completions.recv()?;
         let text = result.result?;
-        let cleanup = std::time::Instant::now();
-        let (text, cleanup_us) = if args.iter().any(|a| a == "--cleanup") {
-            let _ = dicta::paths::migrate_legacy_data();
+        let started = std::time::Instant::now();
+        let (text, cleanup_us) = if cleanup {
             let text = Conservative::load().clean(&text);
-            (text, cleanup.elapsed().as_micros())
+            (text, started.elapsed().as_micros())
         } else {
             (text, 0)
         };
@@ -241,13 +250,22 @@ fn record(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     }
     let recording = capture.finish()?;
     eprintln!("Recognizing...");
-    let mut worker = Worker::start(model, backend(args));
-    worker.submit_recording(1, recording)?;
-    let text = worker.completions.recv()?.result?;
-    let text = if args.iter().any(|a| a == "--raw") || !config.cleanup {
-        text
+    let cleanup = !args.iter().any(|a| a == "--raw") && config.cleanup;
+    let run_options = if cleanup {
+        RunOptions {
+            cleanup: true,
+            vocabulary: Conservative::load().vocabulary_owned(),
+        }
     } else {
+        RunOptions::default()
+    };
+    let mut worker = Worker::start(model, backend(args));
+    worker.submit_recording_with(1, recording, run_options)?;
+    let text = worker.completions.recv()?.result?;
+    let text = if cleanup {
         Conservative::load().clean(&text)
+    } else {
+        text
     };
     if text.trim().is_empty() {
         return Err("No text was recognized".into());

@@ -1,15 +1,18 @@
 //! Native catalog engine ownership and cache lifetime.
 mod ffi;
 mod worker;
-pub use ffi::{Backend, Cancellation, Engine};
-pub use worker::{Completion, Worker};
+pub use ffi::{Backend, Cancellation, Engine, RunOptions};
+pub use worker::{Completion, Worker, WorkerOptions};
 
 use std::path::Path;
 
 pub type Result<T> = std::result::Result<T, Error>;
 pub const ENGINE_VERSION: &str = "0.6.0";
-pub const MODEL_BYTES: u64 = 740_363_168;
-pub const MODEL_SHA256: &str = "007a59761e9258779f189df396b50d12b83bb5b79e66df4b955c230d2f2a0a59";
+pub const MODEL_BYTES: u64 = 527_797_280;
+pub const MODEL_SHA256: &str = "2afb16bce03e75f2c25aefc3dbc0eaba8734a98a6ddb3bba50147d6b6fcbcd89";
+pub const GPU_MODEL_BYTES: u64 = 2_352_361_856;
+pub const GPU_MODEL_SHA256: &str =
+    "5541edf296d1c2eac72aa299d653ad750dc1161c8986e1a3df560c3f1507d9ca";
 
 #[derive(Debug)]
 pub enum Error {

@@ -1,5 +1,5 @@
 //! One inference worker; no periodic wakeups when there is no resident model.
-use super::{Backend, Cancellation, Engine, Error, Result};
+use super::{Backend, Cancellation, Engine, Error, Result, RunOptions};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, SyncSender};
@@ -21,9 +21,15 @@ enum Command {
         samples: Vec<f32>,
         cancel: Cancellation,
         rate: Option<usize>,
+        run_options: RunOptions,
     },
     Unload,
     Close,
+}
+#[derive(Default)]
+pub struct WorkerOptions {
+    pub measure_voice: bool,
+    pub on_complete: Option<Box<dyn Fn() + Send>>,
 }
 pub struct Worker {
     commands: SyncSender<Command>,
@@ -34,12 +40,20 @@ pub struct Worker {
 }
 impl Worker {
     pub fn start(path: PathBuf, backend: Backend) -> Self {
+        Self::start_with(path, backend, WorkerOptions::default())
+    }
+    pub fn start_with(path: PathBuf, backend: Backend, options: WorkerOptions) -> Self {
+        let WorkerOptions {
+            measure_voice,
+            on_complete,
+        } = options;
         let (commands, incoming) = mpsc::sync_channel(1);
         let (outgoing, completions) = mpsc::channel();
         let unload_requested = Arc::new(AtomicBool::new(false));
         let unload_flag = Arc::clone(&unload_requested);
         let join = thread::spawn(move || {
             let mut engine: Option<Engine> = None;
+            let mut resampler = crate::audio::resample::ResamplerCache::default();
             loop {
                 if unload_flag.swap(false, Ordering::SeqCst) {
                     engine = None;
@@ -65,28 +79,40 @@ impl Worker {
                         samples,
                         cancel,
                         rate,
+                        run_options,
                     } => {
                         let prepared = match rate {
-                            Some(rate) => crate::audio::resample::to_16k(&samples, rate),
+                            Some(rate) => resampler.to_16k(&samples, rate),
                             None => Ok(samples),
                         };
                         let samples = match prepared {
                             Ok(samples) => samples,
                             Err(error) => {
-                                let _ = outgoing.send(Completion {
-                                    id,
-                                    result: Err(error),
-                                    backend: String::new(),
-                                    load_ms: 0,
-                                    inference_ms: 0,
-                                    voice_score: None,
-                                });
+                                if outgoing
+                                    .send(Completion {
+                                        id,
+                                        result: Err(error),
+                                        backend: String::new(),
+                                        load_ms: 0,
+                                        inference_ms: 0,
+                                        voice_score: None,
+                                    })
+                                    .is_err()
+                                {
+                                    break;
+                                }
+                                if let Some(cb) = &on_complete {
+                                    cb();
+                                }
                                 continue;
                             }
                         };
                         // An observer, never a speech gate: preserve all PCM.
-                        let voice_score =
-                            rate.map(|_| crate::audio::resample::voice_score(&samples));
+                        let voice_score = if measure_voice {
+                            rate.map(|_| crate::audio::resample::voice_score(&samples))
+                        } else {
+                            None
+                        };
                         let start = Instant::now();
                         let loaded = if cancel.cancelled() {
                             Err(Error::Cancelled)
@@ -101,7 +127,7 @@ impl Worker {
                             engine
                                 .as_mut()
                                 .ok_or_else(|| Error::message("No engine"))?
-                                .run(&samples, &cancel)
+                                .run_with(&samples, &cancel, &run_options)
                         });
                         let mut inference_ms = start.elapsed().as_millis();
                         // A GPU backend can fail during allocation/compute after loading
@@ -122,7 +148,7 @@ impl Worker {
                                 engine
                                     .as_mut()
                                     .ok_or_else(|| Error::message("No CPU engine"))?
-                                    .run(&samples, &cancel)
+                                    .run_with(&samples, &cancel, &run_options)
                             });
                             inference_ms += start.elapsed().as_millis();
                         }
@@ -143,6 +169,9 @@ impl Worker {
                         {
                             break;
                         }
+                        if let Some(cb) = &on_complete {
+                            cb();
+                        }
                     }
                     Command::Unload => engine = None,
                     Command::Close => break,
@@ -158,6 +187,14 @@ impl Worker {
         }
     }
     pub fn submit(&mut self, id: u64, samples: Vec<f32>) -> Result<Cancellation> {
+        self.submit_with(id, samples, RunOptions::default())
+    }
+    pub fn submit_with(
+        &mut self,
+        id: u64,
+        samples: Vec<f32>,
+        run_options: RunOptions,
+    ) -> Result<Cancellation> {
         crate::audio::validate(&samples)?;
         self.cancel();
         let cancel = Cancellation::default();
@@ -167,6 +204,7 @@ impl Worker {
                 samples,
                 cancel: cancel.clone(),
                 rate: None,
+                run_options,
             })
             .map_err(Error::message)?;
         self.current_cancel = Some(cancel.clone());
@@ -176,6 +214,14 @@ impl Worker {
         &mut self,
         id: u64,
         recording: crate::audio::capture::Recording,
+    ) -> Result<Cancellation> {
+        self.submit_recording_with(id, recording, RunOptions::default())
+    }
+    pub fn submit_recording_with(
+        &mut self,
+        id: u64,
+        recording: crate::audio::capture::Recording,
+        run_options: RunOptions,
     ) -> Result<Cancellation> {
         if recording.samples.is_empty()
             || !(8_000..=192_000).contains(&recording.rate)
@@ -191,6 +237,7 @@ impl Worker {
                 samples: recording.samples,
                 cancel: cancel.clone(),
                 rate: Some(recording.rate),
+                run_options,
             })
             .map_err(Error::message)?;
         self.current_cancel = Some(cancel.clone());

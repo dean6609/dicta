@@ -83,34 +83,185 @@ impl Model {
         std::fs::metadata(path).is_ok_and(|m| m.is_file() && m.len() == self.weights().size_bytes)
     }
 }
+pub const GPU_DEFAULT_MODEL_ID: &str = "handy-computer/cohere-transcribe-2.0-gguf";
+pub const CPU_DEFAULT_MODEL_ID: &str = "handy-computer/cohere-transcribe-2.0-nano-gguf";
+
+/// Whether a hardware GPU backend is available on this machine.
+/// Probed dynamically without linking `libtranscribe.dll` so `dicta-setup.exe`
+/// stays standalone.
+pub fn gpu_available() -> bool {
+    static GPU: OnceLock<bool> = OnceLock::new();
+    *GPU.get_or_init(detect_gpu)
+}
+
+#[cfg(windows)]
+fn detect_gpu() -> bool {
+    use std::ffi::c_void;
+    use std::ptr;
+    use windows::core::{s, w};
+    use windows::Win32::Foundation::{FreeLibrary, HMODULE};
+    use windows::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
+
+    #[repr(C)]
+    struct VkInstanceCreateInfo {
+        s_type: u32,
+        p_next: *const c_void,
+        flags: u32,
+        p_application_info: *const c_void,
+        enabled_layer_count: u32,
+        pp_enabled_layer_names: *const *const c_void,
+        enabled_extension_count: u32,
+        pp_enabled_extension_names: *const *const c_void,
+    }
+
+    #[repr(C, align(8))]
+    struct VkPhysicalDeviceProperties {
+        api_version: u32,
+        driver_version: u32,
+        vendor_id: u32,
+        device_id: u32,
+        device_type: u32,
+        _padding: [u8; 1024],
+    }
+
+    type VkCreateInstance = unsafe extern "system" fn(
+        *const VkInstanceCreateInfo,
+        *const c_void,
+        *mut *mut c_void,
+    ) -> i32;
+    type VkEnumeratePhysicalDevices =
+        unsafe extern "system" fn(*mut c_void, *mut u32, *mut *mut c_void) -> i32;
+    type VkGetPhysicalDeviceProperties =
+        unsafe extern "system" fn(*mut c_void, *mut VkPhysicalDeviceProperties);
+    type VkDestroyInstance = unsafe extern "system" fn(*mut c_void, *const c_void);
+
+    struct LoadedLibrary(HMODULE);
+    impl Drop for LoadedLibrary {
+        fn drop(&mut self) {
+            unsafe {
+                let _ = FreeLibrary(self.0);
+            }
+        }
+    }
+
+    // SAFETY: dynamically probing standard Vulkan 1.0 loader entry points;
+    // the instance is destroyed before the library is unloaded.
+    unsafe {
+        let Ok(module) = LoadLibraryW(w!("vulkan-1.dll")) else {
+            return false;
+        };
+        let _guard = LoadedLibrary(module);
+
+        let (Some(p_create), Some(p_enum), Some(p_props), Some(p_destroy)) = (
+            GetProcAddress(module, s!("vkCreateInstance")),
+            GetProcAddress(module, s!("vkEnumeratePhysicalDevices")),
+            GetProcAddress(module, s!("vkGetPhysicalDeviceProperties")),
+            GetProcAddress(module, s!("vkDestroyInstance")),
+        ) else {
+            return false;
+        };
+
+        let vk_create: VkCreateInstance = std::mem::transmute(p_create);
+        let vk_enum: VkEnumeratePhysicalDevices = std::mem::transmute(p_enum);
+        let vk_props: VkGetPhysicalDeviceProperties = std::mem::transmute(p_props);
+        let vk_destroy: VkDestroyInstance = std::mem::transmute(p_destroy);
+
+        let info = VkInstanceCreateInfo {
+            s_type: 1, // VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO
+            p_next: ptr::null(),
+            flags: 0,
+            p_application_info: ptr::null(),
+            enabled_layer_count: 0,
+            pp_enabled_layer_names: ptr::null(),
+            enabled_extension_count: 0,
+            pp_enabled_extension_names: ptr::null(),
+        };
+        let mut instance: *mut c_void = ptr::null_mut();
+        if vk_create(&info, ptr::null(), &mut instance) != 0 || instance.is_null() {
+            return false;
+        }
+
+        let mut found = false;
+        let mut count: u32 = 0;
+        if vk_enum(instance, &mut count, ptr::null_mut()) == 0 && count > 0 {
+            let mut devices = vec![ptr::null_mut(); count as usize];
+            let res = vk_enum(instance, &mut count, devices.as_mut_ptr());
+            if res == 0 || res == 5 {
+                let len = (count as usize).min(devices.len());
+                for &dev in &devices[..len] {
+                    if dev.is_null() {
+                        continue;
+                    }
+                    let mut props: VkPhysicalDeviceProperties = std::mem::zeroed();
+                    vk_props(dev, &mut props);
+                    // 1 = VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU
+                    // 2 = VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU
+                    if props.device_type == 1 || props.device_type == 2 {
+                        found = true;
+                        break;
+                    }
+                }
+            }
+        }
+        vk_destroy(instance, ptr::null());
+        found
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn detect_gpu() -> bool {
+    true
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
+fn detect_gpu() -> bool {
+    false
+}
+
 pub fn selected(id: &str) -> &'static Model {
     catalog()
         .iter()
         .find(|m| m.key() == id)
         .unwrap_or_else(recommended)
 }
-pub fn recommended() -> &'static Model {
+pub fn recommended_for(has_gpu: bool) -> &'static Model {
+    let id = if has_gpu {
+        GPU_DEFAULT_MODEL_ID
+    } else {
+        CPU_DEFAULT_MODEL_ID
+    };
     catalog()
         .iter()
-        .find(|m| m.id == "handy-computer/parakeet-ultra-gguf")
+        .find(|m| m.id == id)
         .expect("recommended model in catalog")
 }
-pub fn recommendations() -> Vec<usize> {
+pub fn recommended() -> &'static Model {
+    recommended_for(gpu_available())
+}
+pub fn recommendations_for(has_gpu: bool) -> Vec<usize> {
     let preferred = crate::locale::text("es", "en");
     let first = catalog()
         .iter()
-        .position(|m| m.key() == recommended().key())
+        .position(|m| m.key() == recommended_for(has_gpu).key())
         .expect("recommended model");
     let mut indices = vec![first];
     let alternatives: Vec<String> =
         serde_json::from_str(include_str!("../models/recommended.json"))
             .expect("validated recommendations");
-    indices.extend(alternatives.iter().filter_map(|id| {
-        catalog()
+    for id in &alternatives {
+        if let Some(index) = catalog()
             .iter()
             .position(|m| m.id == *id && m.languages.iter().any(|s| s == preferred))
-    }));
+        {
+            if !indices.contains(&index) {
+                indices.push(index);
+            }
+        }
+    }
     indices
+}
+pub fn recommendations() -> Vec<usize> {
+    recommendations_for(gpu_available())
 }
 pub fn for_path(path: &Path) -> Result<&'static Model> {
     let name = path
@@ -322,32 +473,63 @@ mod tests {
             }
             assert!(keys.insert(model.key()));
         }
+        let cpu = recommended_for(false);
+        assert_eq!(cpu.weights().size_bytes, crate::engine::MODEL_BYTES);
+        assert_eq!(cpu.weights().sha256, crate::engine::MODEL_SHA256);
         assert_eq!(
-            recommended().weights().size_bytes,
-            crate::engine::MODEL_BYTES
+            cpu.key(),
+            "handy-computer/cohere-transcribe-2.0-nano-gguf/cohere-transcribe-2.0-nano-Q8_0.gguf"
         );
-        assert_eq!(recommended().weights().sha256, crate::engine::MODEL_SHA256);
+        let gpu = recommended_for(true);
+        assert_eq!(gpu.weights().size_bytes, crate::engine::GPU_MODEL_BYTES);
+        assert_eq!(gpu.weights().sha256, crate::engine::GPU_MODEL_SHA256);
         assert_eq!(
-            recommended().key(),
-            "handy-computer/parakeet-ultra-gguf/parakeet-ultra-Q8_0.gguf"
+            gpu.key(),
+            "handy-computer/cohere-transcribe-2.0-gguf/cohere-transcribe-2.0-Q8_0.gguf"
         );
-        let recommendations = recommendations();
-        assert_eq!(recommendations.len(), 4);
-        assert_eq!(catalog()[recommendations[0]].key(), recommended().key());
-        let alternatives: Vec<&str> = recommendations[1..]
+
+        let cpu_recs = recommendations_for(false);
+        assert_eq!(cpu_recs.len(), 5);
+        assert_eq!(catalog()[cpu_recs[0]].key(), cpu.key());
+        let cpu_ids: Vec<&str> = cpu_recs
             .iter()
             .map(|&index| catalog()[index].id.as_str())
             .collect();
         assert_eq!(
-            alternatives,
+            cpu_ids,
             [
                 "handy-computer/cohere-transcribe-2.0-nano-gguf",
+                "handy-computer/cohere-transcribe-2.0-gguf",
+                "handy-computer/parakeet-ultra-gguf",
                 "handy-computer/Qwen3-ASR-0.6B-gguf",
                 "handy-computer/whisper-large-v3-turbo-gguf",
             ]
         );
-        let unique: std::collections::HashSet<_> = recommendations.iter().collect();
-        assert_eq!(unique.len(), recommendations.len());
+        let cpu_unique: std::collections::HashSet<_> = cpu_recs.iter().collect();
+        assert_eq!(cpu_unique.len(), cpu_recs.len());
+
+        let gpu_recs = recommendations_for(true);
+        assert_eq!(gpu_recs.len(), 5);
+        assert_eq!(catalog()[gpu_recs[0]].key(), gpu.key());
+        let gpu_ids: Vec<&str> = gpu_recs
+            .iter()
+            .map(|&index| catalog()[index].id.as_str())
+            .collect();
+        assert_eq!(
+            gpu_ids,
+            [
+                "handy-computer/cohere-transcribe-2.0-gguf",
+                "handy-computer/cohere-transcribe-2.0-nano-gguf",
+                "handy-computer/parakeet-ultra-gguf",
+                "handy-computer/Qwen3-ASR-0.6B-gguf",
+                "handy-computer/whisper-large-v3-turbo-gguf",
+            ]
+        );
+        let gpu_unique: std::collections::HashSet<_> = gpu_recs.iter().collect();
+        assert_eq!(gpu_unique.len(), gpu_recs.len());
+
+        assert_eq!(recommended().key(), recommended_for(gpu_available()).key());
+        assert_eq!(recommendations(), recommendations_for(gpu_available()));
     }
     #[test]
     fn rejects_incomplete_and_corrupt_downloads() {

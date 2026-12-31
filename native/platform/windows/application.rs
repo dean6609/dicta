@@ -6,12 +6,12 @@ use crate::{
     audio::{self, capture::Capture},
     cleanup::{Conservative, TextCleaner},
     config::Config,
-    engine::{Backend, Worker},
+    engine::{Backend, RunOptions, Worker, WorkerOptions},
     session::Sessions,
 };
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
-use windows::Win32::Foundation::HWND;
+use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -57,6 +57,7 @@ impl Application {
         hotkey::configure(config.key, config.modifiers);
         let mut tray = Tray::create(hwnd)?;
         tray.update(&config, false);
+        let measure_voice = metrics.is_some();
         Ok(Self {
             hwnd,
             config,
@@ -65,7 +66,7 @@ impl Application {
             paused: false,
             phase: Phase::Idle,
             last_text: None,
-            worker: Worker::start(model, Backend::Gpu),
+            worker: Self::start_worker(hwnd, model, measure_voice),
             sessions: Sessions::default(),
             capture: None,
             id: None,
@@ -81,9 +82,31 @@ impl Application {
             trigger: "microphone-toggle",
         })
     }
+    fn start_worker(hwnd: HWND, path: PathBuf, measure_voice: bool) -> Worker {
+        let raw = hwnd.0 as isize;
+        Worker::start_with(
+            path,
+            Backend::Gpu,
+            WorkerOptions {
+                measure_voice,
+                on_complete: Some(Box::new(move || {
+                    if raw != 0 {
+                        unsafe {
+                            let _ = PostMessageW(
+                                Some(HWND(raw as *mut _)),
+                                super::runtime::WM_WORKER,
+                                WPARAM(0),
+                                LPARAM(0),
+                            );
+                        }
+                    }
+                })),
+            },
+        )
+    }
     pub fn set_model(&mut self, path: PathBuf) {
         self.cancel();
-        self.worker = Worker::start(path, Backend::Gpu);
+        self.worker = Self::start_worker(self.hwnd, path, self.metrics.is_some());
     }
     fn begin(&mut self, target: HWND) -> Option<u64> {
         if self.phase == Phase::Finishing {
@@ -127,6 +150,16 @@ impl Application {
             Err(error) => self.fail(&format!("No se pudo abrir el micrófono. {error}")),
         }
     }
+    fn run_options(&self) -> RunOptions {
+        if self.config.cleanup {
+            RunOptions {
+                cleanup: true,
+                vocabulary: Conservative::load().vocabulary_owned(),
+            }
+        } else {
+            RunOptions::default()
+        }
+    }
     pub fn wav(&mut self, path: PathBuf, target: HWND) {
         let Some(id) = self.begin(target) else {
             return;
@@ -134,7 +167,10 @@ impl Application {
         self.released = Some(Instant::now());
         self.timestamp();
         self.trigger = "wav-fixture";
-        match audio::read_wav(&path).and_then(|samples| self.worker.submit(id, samples)) {
+        let options = self.run_options();
+        match audio::read_wav(&path)
+            .and_then(|samples| self.worker.submit_with(id, samples, options))
+        {
             Ok(_) => {
                 self.phase = Phase::Processing;
                 if self.overlay.processing_at(target).is_err() {
@@ -168,9 +204,10 @@ impl Application {
             self.cancel();
             return;
         };
+        let options = self.run_options();
         match capture
             .finish()
-            .and_then(|recording| self.worker.submit_recording(id, recording))
+            .and_then(|recording| self.worker.submit_recording_with(id, recording, options))
         {
             Ok(_) => {
                 self.phase = Phase::Processing;
@@ -192,7 +229,6 @@ impl Application {
         self.sessions.cancel();
         drop(self.capture.take());
         self.worker.cancel();
-        let _ = self.worker.unload();
         drop(self.paste.take());
         self.id = None;
         self.phase = Phase::Idle;
@@ -200,8 +236,14 @@ impl Application {
         self.last_text = None;
         self.timer();
     }
+    pub fn unload_model(&self) {
+        let _ = self.worker.unload();
+    }
     pub fn pause(&mut self, paused: bool) {
         self.cancel();
+        if paused {
+            self.unload_model();
+        }
         self.paused = paused;
         self.sessions.set_paused(paused);
         hotkey::pause(paused);
@@ -214,7 +256,7 @@ impl Application {
             self.fail(&format!("No se pudieron guardar los ajustes. {error}"));
         }
     }
-    pub fn tick(&mut self, menu_open: bool) {
+    pub fn poll_events(&mut self, menu_open: bool) {
         if hotkey::cancel_requested() && self.phase != Phase::Idle {
             self.cancel();
             return;
@@ -279,7 +321,7 @@ impl Application {
                     self.cancel();
                     return;
                 };
-                self.paste = Some(Paste::start(text));
+                self.paste = Some(Paste::start(text, self.hwnd));
             }
             let ready = self
                 .paste
@@ -326,6 +368,10 @@ impl Application {
                 Err(error) => self.fail(&error),
             }
         }
+        self.timer();
+    }
+    pub fn tick(&mut self, menu_open: bool) {
+        self.poll_events(menu_open);
         if self.phase != Phase::Idle {
             let levels = self
                 .capture
@@ -340,8 +386,8 @@ impl Application {
                 )),
                 _ => {}
             }
+            self.timer();
         }
-        self.timer();
     }
     pub fn copy(&mut self) {
         if let Some(text) = self.last_text.as_deref() {

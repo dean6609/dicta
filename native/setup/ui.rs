@@ -452,12 +452,19 @@ pub fn run(test: bool) -> Result<Option<(PathBuf, bool)>> {
         };
         child(w!("STATIC"), "", WINDOW_STYLE(0), 24, 22, 530, 26, 10)?;
         child(w!("STATIC"),text("Instala la aplicación y descarga el modelo que prefieras.\r\nDespués podrás dictar sin conexión.\r\nNo necesitas una cuenta.","Install the application and download the model you prefer.\r\nThen you can dictate offline.\r\nNo account required."),WINDOW_STYLE(0),24,62,530,80,11)?;
-        let recommended = child(
-            w!("BUTTON"),
+        let rec = models::recommended();
+        let recommended_label = format!(
+            "{} ({} · {} MiB)",
             text(
                 "Descargar el modelo recomendado",
                 "Download the recommended model",
             ),
+            rec.name,
+            rec.weights().size_bytes / 1_048_576,
+        );
+        let recommended = child(
+            w!("BUTTON"),
+            &recommended_label,
             WS_TABSTOP | WINDOW_STYLE(BS_RADIOBUTTON as u32),
             24,
             156,

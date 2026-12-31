@@ -44,10 +44,10 @@ All three platforms are built from the same Rust and C++ core and published in t
 ### Windows x64 (tray app)
 
 1. Download **Dicta-0.5.0-Setup.exe** from the [latest release](https://github.com/dean6609/dicta/releases/latest).
-2. Run it and choose a speech model. **Parakeet Ultra Q8_0** is selected by default and you can switch later from the tray.
+2. Run it and choose a speech model. Dicta automatically recommends **Cohere Transcribe 2** on systems with a GPU or **Cohere Transcribe 2 Nano** on CPU-only systems, and you can switch later from the tray.
 3. Open any app and press **Ctrl + Space**.
 
-Setup downloads the chosen model once (~706 MiB for Parakeet Ultra) and checks its SHA-256 hash. No administrator rights are needed, and settings and models survive updates and uninstalls.
+Setup downloads the chosen model once (~2,243 MiB for Cohere Transcribe 2 on GPU, ~503 MiB for Cohere Transcribe 2 Nano on CPU) and checks its SHA-256 hash. No administrator rights are needed, and settings and models survive updates and uninstalls.
 
 ### Linux x64 and macOS arm64 (CLI)
 
@@ -83,24 +83,25 @@ No model weights are bundled in any package. Models are downloaded on demand fro
 
 | Model | Default size | Params | Languages | License | Good fit for |
 | --- | --- | --- | --- | --- | --- |
-| **Parakeet Ultra** *(default)* | `Q8_0` · 706 MiB | 627M | 25 | CC BY 4.0 | General dictation in European languages, including noise and longer clips |
-| **Cohere Transcribe 2 Nano** | `Q8_0` · 503 MiB | 456M | 14 | Apache-2.0 | Fastest recommended option with automatic language detection |
+| **Cohere Transcribe 2** *(GPU default)* | `Q8_0` · 2,243 MiB | 2.1B | 14 | Apache-2.0 | Most accurate multilingual and mixed-language dictation on GPU systems |
+| **Cohere Transcribe 2 Nano** *(CPU default)* | `Q8_0` · 503 MiB | 456M | 14 | Apache-2.0 | Fast, lightweight dictation with automatic language detection on CPU-only systems |
+| **Parakeet Ultra** | `Q8_0` · 706 MiB | 627M | 25 | CC BY 4.0 | General dictation in European languages, including noise and longer clips |
 | **Qwen3-ASR 0.6B** | `Q8_0` · 811 MiB | 782M | 30 | Apache-2.0 | Mixed Spanish and English terms plus Chinese, Cantonese and Asian languages (~2x Parakeet CPU time) |
 | **Whisper Large v3 Turbo** | `Q8_0` · 845 MiB | 809M | 100 | MIT | Broadest language coverage (100 languages); best with a GPU |
-| **Cohere Transcribe 2** *(catalog)* | `Q8_0` · 2,243 MiB | 2.1B | 14 | Apache-2.0 | Mixed-language dictation when you have a capable GPU |
 
 Smaller models such as Moonshine (from 34 MiB) are available in the catalog (`dicta --download-model <catalog-key>` on CLI or the Models picker on Windows). See [docs/models.md](docs/models.md) for catalog details and per-model licensing.
 
 ## Pauses, punctuation and your own words
 
-Speech models close a sentence whenever you pause. Cleanup (on by default; pass `--raw` on CLI or toggle it in the Windows tray) keeps one mark per pause, drops marks before the first word and rejoins a sentence split before a connecting word such as *y*, *porque*, *and* or *because*. Text that looks like code is left alone.
+Speech models close a sentence whenever you pause. Cleanup (on by default; pass `--raw` on CLI or toggle it in the Windows tray) enables the model's native clean transcript style when supported (such as Cohere Transcribe 2), keeps one mark per pause, drops marks before the first word and rejoins a sentence split before a connecting word such as *y*, *porque*, *and* or *because*. Text that looks like code is left alone.
 
-English names and technical terms inside Spanish speech are often spelled the way they sound. To fix recurring terms, create `replacements.txt` in your data folder (`%LOCALAPPDATA%\Dicta` on Windows, `~/Library/Application Support/Dicta` on macOS or `~/.local/share/dicta` on Linux) with one entry per line. Matches are whole-word and case-insensitive, and the word list is applied when cleanup is enabled:
+English names and technical terms inside Spanish speech are often spelled the way they sound. To fix recurring terms, create `replacements.txt` in your data folder (`%LOCALAPPDATA%\Dicta` on Windows, `~/Library/Application Support/Dicta` on macOS or `~/.local/share/dicta` on Linux) with one entry per line. When cleanup is enabled, `heard = written` entries are applied as whole-word, case-insensitive replacements, and both `written` targets and plain terms (lines without `=`) are passed into native vocabulary biasing on models that support it:
 
 ```text
-# heard = written
+# heard = written (or a plain term for vocabulary biasing)
 hit have = GitHub
 pul request = pull request
+Kubernetes
 ```
 
 If you mix Spanish and English often, try **Qwen3-ASR 0.6B**. In our tests it kept English terms (*deploy*, *staging*, *pull request*) and did not split sentences at pauses, at roughly twice the CPU time of Parakeet. **Cohere Transcribe 2** is another option for mixed speech if you have a capable GPU.
@@ -158,4 +159,4 @@ Clone the repo and build everything on your own machine. No private services or 
 
 Application code is [MIT licensed](LICENSE) and derived from [Handy](https://github.com/cjpais/Handy), using the native `transcribe.cpp` / `ggml` engine. Original attribution is kept in [NOTICE](NOTICE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-Speech models are downloaded separately and keep their own licenses. The recommended Moondream **Parakeet Ultra** model is a post-trained derivative of NVIDIA Parakeet TDT 0.6B v3 (CC BY 4.0), converted to GGUF by `handy-computer`. No model weights are included in any package.
+Speech models are downloaded separately and keep their own licenses. The recommended **Cohere Transcribe 2** (GPU default) and **Cohere Transcribe 2 Nano** (CPU default) models are released by Cohere Labs under Apache-2.0 and converted to GGUF by `handy-computer`. No model weights are included in any package.
