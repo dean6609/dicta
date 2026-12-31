@@ -1,6 +1,7 @@
 #import <ApplicationServices/ApplicationServices.h>
 #import <Carbon/Carbon.h>
 #import <Cocoa/Cocoa.h>
+#import <objc/message.h>
 
 #include <dispatch/dispatch.h>
 #include <math.h>
@@ -577,8 +578,8 @@ static void ensure_overlay(CGFloat width, CGFloat height, bool interactive) {
                                          return nil;
                                      }];
 
-    if (@available(macOS 14.0, *)) {
-        [NSApp activate];
+    if ([NSApp respondsToSelector:@selector(activate)]) {
+        ((void (*)(id, SEL))objc_msgSend)(NSApp, @selector(activate));
     } else {
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
