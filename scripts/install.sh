@@ -27,9 +27,12 @@ old_link="$prefix/bin/dictado-lite"
 if [ "$(uname -s)" = Darwin ]; then
     data="$HOME/Library/Application Support/Dicta"
     old_data="$HOME/Library/Application Support/DictadoLite"
+    desktop_file=""
 else
     data="${XDG_DATA_HOME:-$HOME/.local/share}/dicta"
     old_data="${XDG_DATA_HOME:-$HOME/.local/share}/dictado-lite"
+    desktop_dir="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+    desktop_file="$desktop_dir/dicta.desktop"
 fi
 
 # Only a link into our own folder is ours to replace or remove.
@@ -91,8 +94,14 @@ if [ $action = uninstall ]; then
     if [ -e "$home" ] || owned_link; then
         owned_link && rm "$link"
         rm -rf "$home"
+        if [ -n "$desktop_file" ] && [ -f "$desktop_file" ] && [ ! -L "$desktop_file" ]; then
+            rm -f "$desktop_file"
+        fi
         echo "Removed Dicta from $prefix."
     else
+        if [ -n "$desktop_file" ] && [ -f "$desktop_file" ] && [ ! -L "$desktop_file" ]; then
+            rm -f "$desktop_file"
+        fi
         echo "Dicta is not installed in $prefix."
     fi
     echo "Settings, word list and models were kept in: $data"
@@ -132,6 +141,19 @@ elif command -v ldd >/dev/null 2>&1 && ldd "$home/dicta" | grep -q "not found"; 
     exit 1
 fi
 echo "Installed Dicta in $home"
+if [ -n "$desktop_file" ] && [ ! -L "$desktop_dir" ] && [ ! -L "$desktop_file" ]; then
+    mkdir -p "$desktop_dir"
+    cat >"$desktop_file" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Dicta
+Comment=Local voice typing
+Exec=$link
+Icon=audio-input-microphone
+Terminal=false
+Categories=Utility;Accessibility;
+EOF
+fi
 
 migrate_legacy_data
 
