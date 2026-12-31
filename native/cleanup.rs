@@ -380,7 +380,7 @@ impl TextCleaner for Conservative {
             if let Some((leading_open_mark, was_capitalized)) = bare_filler(token) {
                 if (boundary || leading_open_mark.is_some()) && i + 1 < tokens.len() {
                     let next = tokens[i + 1];
-                    if !filler(next) && bare_filler(next).is_none() && !next.ends_with(',') {
+                    if !filler(next) && bare_filler(next).is_none() {
                         if pending_prefix.is_none() {
                             pending_prefix = leading_open_mark;
                         }
@@ -587,6 +587,13 @@ mod tests {
                 "¿O cómo medimos eso? El tema de la transcripción.",
             ),
             ("¿Eh qué tal?", "¿Qué tal?"),
+            ("Eh bueno, me la voy a decir.", "Bueno, me la voy a decir."),
+            (
+                "Ok, voy a decir la frase. Eh bueno, vamos.",
+                "Ok, voy a decir la frase. Bueno, vamos.",
+            ),
+            ("¿Eh bueno, qué pasa?", "¿Bueno, qué pasa?"),
+            ("Hola, eh vale, seguimos.", "Hola, vale, seguimos."),
             ("Qué qué pasa", "Qué pasa"),
             ("Eh", "Eh"),
         ] {
