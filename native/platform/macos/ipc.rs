@@ -375,15 +375,12 @@ mod tests {
 
     #[test]
     fn round_trips_ipc_command_and_enforces_single_instance() {
-        let base = std::fs::canonicalize(std::env::temp_dir()).unwrap();
-        let dir = base.join(format!(
-            "dicta-mac-ipc-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
+        let base = std::fs::canonicalize("/tmp").unwrap();
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let dir = base.join(format!("d-{}-{}", std::process::id(), nanos % 1_000_000));
         let sock = dir.join("dicta.sock");
         let server = Server::bind_at(sock.clone()).unwrap();
         assert!(Server::bind_at(sock.clone()).is_err());

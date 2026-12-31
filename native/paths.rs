@@ -191,7 +191,11 @@ mod tests {
     use super::*;
 
     fn temp_root(label: &str) -> PathBuf {
-        let root = std::env::temp_dir().join(format!(
+        #[cfg(unix)]
+        let base = std::fs::canonicalize(std::env::temp_dir()).unwrap();
+        #[cfg(not(unix))]
+        let base = std::env::temp_dir();
+        let root = base.join(format!(
             "dicta-{label}-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
