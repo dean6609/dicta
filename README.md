@@ -22,7 +22,7 @@ Run **Dicta** in the system tray / menu bar on **Windows, macOS and Linux** (`Ct
 
 ## How it works
 
-<img src="docs/images/how-it-works.svg" alt="Step 1: press Ctrl + Space on Windows or run dicta --record on Linux and macOS. Step 2: speak while audio is recognized locally. Step 3: text appears at your cursor on Windows or on stdout on Linux and macOS." width="100%">
+<img src="docs/images/how-it-works.svg" alt="Step 1: press Ctrl + Space on Windows or Linux X11, Option + Space on macOS, bind dicta --toggle on Wayland, or run dicta --record in a terminal. Step 2: speak while audio is recognized locally. Step 3: text appears at your cursor in desktop mode or on stdout with --record." width="100%">
 
 - **Desktop tray / menu bar app (Windows, macOS, Linux):** click where you want to write, press the shortcut (**Ctrl + Space** on Windows and Linux X11, **Option + Space** on macOS, or a system shortcut bound to `dicta --toggle` on Wayland) and speak, then press it again to insert the text. Press **Esc** to cancel. Microphone, models, shortcut and startup live in the tray / menu bar.
 - **Terminal CLI (all platforms):** run `dicta --record`, speak and press **Enter**. Dicta prints the recognized text to `stdout` so you can pipe it into `wl-copy`, `xclip`, `pbcopy` or any script.
@@ -37,7 +37,7 @@ All three platforms are built from the same Rust and C++ core and published in t
 
 | Platform | Package (0.5.0) | Size | Experience and requirements |
 | --- | --- | --- | --- |
-| **Windows x64** | `Dicta-0.5.0-Setup.exe` | ~57 MiB | Tray app, `Ctrl + Space` shortcut and direct typing. Vulkan GPU or CPU. |
+| **Windows x64** | `Dicta-0.5.0-Setup.exe` | ~56 MiB | Tray app, `Ctrl + Space` shortcut and direct typing. Vulkan GPU or CPU. |
 | **Linux x64** | `Dicta-0.5.0-Linux-x64.tar.gz` | ~9.5 MiB | Tray app (X11 `Ctrl + Space`, Wayland `dicta --toggle`) and terminal CLI (`dicta --record`). CPU (per-ISA modules), glibc 2.35+ and ALSA. |
 | **macOS arm64** | `Dicta-0.5.0-macOS-arm64.tar.gz` | ~3.2 MiB | Menu bar app (`Option + Space`, floating indicator, direct paste with Accessibility) and terminal CLI (`dicta --record`). Apple Silicon, Metal with CPU fallback. |
 
@@ -83,7 +83,7 @@ On **macOS**, grant Accessibility permission when prompted so Dicta can paste st
 
 No model weights are bundled in any package. Models are downloaded on demand from a local catalog of **78 ASR models covering 104 languages** in GGUF format (`transcribe.cpp 0.6.0`), starting at 34 MiB. Each catalog entry uses its default quantization (`Q8_0` for the recommended models below).
 
-<img src="docs/images/models-overview.svg" alt="Recommended speech models compared by Q8_0 download size, supported languages, parameter count and license: Parakeet Ultra, Cohere Transcribe 2 Nano, Qwen3-ASR 0.6B, Whisper Large v3 Turbo and Cohere Transcribe 2." width="100%">
+<img src="docs/images/models-overview.svg" alt="Recommended speech models compared by Q8_0 download size, supported languages, parameter count and license: Cohere Transcribe 2 (GPU default), Cohere Transcribe 2 Nano (CPU default), Parakeet Ultra, Qwen3-ASR 0.6B and Whisper Large v3 Turbo." width="100%">
 
 | Model | Default size | Params | Languages | License | Good fit for |
 | --- | --- | --- | --- | --- | --- |

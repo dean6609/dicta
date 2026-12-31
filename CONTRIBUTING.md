@@ -36,7 +36,7 @@ Debian and Ubuntu, `alsa-lib-devel` on Fedora). Downloads use the system `curl`.
 git clone https://github.com/dean6609/dicta.git
 cd dicta
 cargo build --locked --release
-./target/release/dicta --download-model handy-computer/parakeet-ultra-gguf/parakeet-ultra-Q8_0.gguf
+./target/release/dicta --download-model
 ./target/release/dicta --record
 ```
 

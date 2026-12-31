@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="385" viewBox="0 0 1200 385" role="img" aria-labelledby="title description">
   <title id="title">How Dicta works across Windows, Linux and macOS</title>
-  <desc id="description">Three steps: start dictating with Ctrl+Space on Windows or dicta --record on Linux and macOS, speak while audio is recognized locally on your machine, and get clean text typed at your cursor on Windows or printed to stdout on Linux and macOS.</desc>
+  <desc id="description">Three steps: start dictating with Ctrl+Space on Windows or Linux X11, Option+Space on macOS, dicta --toggle on Wayland, or dicta --record in a terminal; speak while audio is recognized locally on your machine; and get clean text typed at your cursor in desktop mode or printed to stdout with --record.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#202226"/>
@@ -103,15 +103,15 @@
       <text x="600" y="258">Speak</text>
       <text x="990" y="258">Get your text</text>
     </g>
-    <g font-size="13.5" fill="#AEB8CA">
-      <text x="210" y="285">Ctrl+Space on Windows · CLI on Linux/macOS</text>
+    <g font-size="13" fill="#AEB8CA">
+      <text x="210" y="285">Ctrl+Space · Option+Space · --toggle / --record</text>
       <text x="600" y="285">Recognized locally in RAM with no cloud</text>
-      <text x="990" y="285">Typed at cursor (Win) or stdout (Linux/macOS)</text>
+      <text x="990" y="285">Typed at cursor (desktop) or stdout (--record)</text>
     </g>
   </g>
 
   <line x1="30" y1="336" x2="1170" y2="336" stroke="#D1D9ED" stroke-opacity=".1"/>
   <g font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="12.5" fill="#97A0B3" text-anchor="middle">
-    <text x="600" y="364">Windows: <tspan fill="#E8EDFA" font-weight="600">Esc</tspan> cancels · tray holds mic, shortcut and model  ·  Linux/macOS: press <tspan fill="#E8EDFA" font-weight="600">Enter</tspan> to recognize and print</text>
+    <text x="600" y="364">Desktop: <tspan fill="#E8EDFA" font-weight="600">Esc</tspan> cancels · tray / menu bar holds mic, shortcut and model  ·  CLI (<tspan fill="#E8EDFA" font-weight="600">--record</tspan>): press <tspan fill="#E8EDFA" font-weight="600">Enter</tspan> to recognize and print</text>
   </g>
 </svg>

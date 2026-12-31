@@ -1,4 +1,4 @@
-//! Native tray entry point and explicit local regression/diagnostic commands.
+//! Native desktop (tray/menu bar) entry point and terminal commands.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 use dicta::{
     audio,

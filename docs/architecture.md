@@ -39,21 +39,25 @@ copy is preserved. Failed insertion (or missing Accessibility permission on
 macOS) retains text for explicit recovery.
 
 The floating indicator on Windows and macOS does not take focus, and its
-microphone bars use actual input levels. The tray / menu bar controls shortcut,
-microphone, model, optional cleanup and startup. The model unloads after idle
-time, and hidden UI runs no animation timer.
+microphone bars use actual input levels. On Windows the tray controls
+microphone, models (submenu), shortcut and startup with cleanup always on, while
+Linux and macOS also expose a cleanup toggle. The model unloads after idle time,
+and hidden UI runs no animation timer.
 
 `dicta --record` is the same capture, recognition and cleanup without a window:
 it records until Enter or a time limit and prints the text on any platform.
 
 ## Text cleanup
 
-Cleanup is mechanical and never translates or guesses words. It removes
-repeated sentence marks left by pauses, rejoins a sentence the recognizer split
-before a connecting word, drops a few unambiguous fillers and repeated
-fragments, and applies the user's `replacements.txt` (`heard = written`, one
-per line, whole words, case-insensitive). Text that looks like code is left
-untouched. The word list is applied only when cleanup is enabled.
+Cleanup combines native `CLEAN` transcript style (on supported models, with
+`TIMESTAMPS_NONE`) with mechanical rules that never translate or guess words.
+It removes repeated sentence marks left by pauses, rejoins a sentence the
+recognizer split before a connecting word, drops unambiguous fillers (including
+bare clause-start fillers) and repeated or accented stutters, and applies the
+user's `replacements.txt` (both `heard = written` whole-word, case-insensitive
+pairs and plain vocabulary lines forwarded to native vocabulary biasing). Text
+that looks like code is left untouched. The word list is applied only when
+cleanup is enabled.
 
 ## Installation and settings
 

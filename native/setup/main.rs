@@ -1,5 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
-//! Windows installer. Other desktops build and run the terminal binary only.
+//! Windows installer. Linux and macOS use install.sh from their release package.
 #[cfg(windows)]
 mod install;
 #[cfg(windows)]

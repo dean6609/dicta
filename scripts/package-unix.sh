@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build the Linux or macOS terminal binary and pack it, with its installer and
+# Build the Linux or macOS desktop/CLI binary and pack it, with its installer and
 # license notices, into artifacts/Dicta-<version>-<platform>.tar.gz.
 # Runs on the system it packages; no model weights are included.
 set -eu

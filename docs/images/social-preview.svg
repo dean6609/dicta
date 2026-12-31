@@ -57,12 +57,12 @@
 
   <g font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="18" font-weight="600">
     <rect x="136" y="438" width="320" height="54" rx="27" fill="#FFFFFF" fill-opacity=".045" stroke="#D1D9ED" stroke-opacity=".18"/>
-    <circle cx="168" cy="465" r="5" fill="#BAB8FF"/>
-    <text x="186" y="471" fill="#E8EDFA">Windows Tray · Ctrl+Space</text>
+    <circle cx="162" cy="465" r="5" fill="#BAB8FF"/>
+    <text x="178" y="471" fill="#E8EDFA">Win · Linux · macOS Desktop</text>
 
     <rect x="480" y="438" width="320" height="54" rx="27" fill="#FFFFFF" fill-opacity=".045" stroke="#D1D9ED" stroke-opacity=".18"/>
     <circle cx="512" cy="465" r="5" fill="#6EE7B7"/>
-    <text x="530" y="471" fill="#E8EDFA">Linux &amp; macOS CLI</text>
+    <text x="530" y="471" fill="#E8EDFA">Terminal CLI (--record)</text>
 
     <rect x="824" y="438" width="320" height="54" rx="27" fill="#FFFFFF" fill-opacity=".045" stroke="#D1D9ED" stroke-opacity=".18"/>
     <circle cx="856" cy="465" r="5" fill="#73D4F5"/>

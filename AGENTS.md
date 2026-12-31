@@ -2,11 +2,12 @@
 
 ## What this project is
 
-Dicta is a small native app for local voice typing: on Windows, press a
-shortcut, speak, and the text is typed into the app the user was working in.
-On Linux and macOS the same core runs as a terminal command that prints text.
-It is an independent, reduced derivative of Handy, rewritten as a native Rust
-core with a C++ recognition engine.
+Dicta is a small native app for local voice typing: on Windows, Linux and macOS
+it runs as a native desktop tray / menu bar app—press a shortcut, speak, and the
+text is typed into the app the user was working in—and the same binary offers
+terminal commands (`--record`, `--toggle`, etc.). It is an independent, reduced
+derivative of Handy, rewritten as a native Rust core with a C++ recognition
+engine.
 
 ## Intentions
 
@@ -52,7 +53,10 @@ Preserve unrelated changes, user data and third-party attribution. Keep
 recordings, downloaded models, build tools and artifacts out of Git.
 
 Use the checks in CONTRIBUTING.md that exercise what changed; do not add
-redundant tests. Inspect the real app for interface changes. Update these guides
-when behavior or structure changes, keeping them general: intentions here,
-specifics beside the code that owns them. Report what was checked and any open
-limitation in the pull request, not in new files.
+redundant tests. Inspect the real app for interface changes. When iterating
+through multiple changes, batch edits and verify locally first; push to GitHub
+Actions CI only once a coherent set is ready so remote runners (especially
+macOS) are not spent on incremental tweaks. Update these guides when behavior
+or structure changes, keeping them general: intentions here, specifics beside
+the code that owns them. Report what was checked and any open limitation in the
+pull request, not in new files.

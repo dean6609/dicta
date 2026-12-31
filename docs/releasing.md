@@ -4,9 +4,10 @@ Merging source and publishing a release are separate steps, but one workflow
 (**Build**) does both. Every pull request runs it on Linux (format, lint,
 tests) and Windows (the same plus a release build), with cached tools, native
 engine and cargo output. The manual release run repeats the Windows job, builds
-the installer, packages the Linux x64 and macOS arm64 terminal builds and drafts
-the release. Outside releases macOS and the packages are checked only when
-asked (`check_macos`), because GitHub bills macOS at ten times the Linux minutes.
+the installer, packages the Linux x64 and macOS arm64 desktop/CLI builds and drafts
+the release. Outside releases macOS runs automatically on pull requests touching
+macOS-relevant paths on a single `macos-latest` runner (and on manual dispatch
+with `check_macos`), because GitHub bills macOS at ten times the Linux minutes.
 Release source must be tagged and already merged into `main`; start the
 workflow from `main` so caches can be reused between versions.
 
@@ -25,7 +26,7 @@ workflow from `main` so caches can be reused between versions.
 4. Wait for **Windows x64**, **Linux x64 package**, **macOS arm64 package**
    and **Draft release** to complete. The run checks the tagged source on
    Windows, packages it for the three systems without weights, installs each
-   terminal package in a temporary folder to confirm it starts, and creates a
+   Unix package in a temporary folder to confirm it starts, and creates a
    draft release. It does not download models. Build tools, the native engine
    and cargo output are cached on `main`; the first manual build is slower.
    Leaving `release_tag` empty checks the source without creating a release.
