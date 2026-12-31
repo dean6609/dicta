@@ -212,7 +212,7 @@ typedef enum {
 @property(nonatomic, assign) float phase;
 @property(nonatomic, copy) NSString *errorMessage;
 @property(nonatomic, assign) BOOL hasText;
-@property(nonatomic, copy) NSString *copyLabel;
+@property(nonatomic, copy) NSString *labelForCopy;
 @property(nonatomic, copy) NSString *retryLabel;
 @property(nonatomic, copy) NSString *dismissLabel;
 - (void)setLevels:(const float *)levels;
@@ -240,7 +240,7 @@ typedef enum {
     }
 }
 
-- (NSRect)copyButtonRect {
+- (NSRect)rectForCopyButton {
     return NSMakeRect(24.0, 56.0, 82.0, 24.0);
 }
 
@@ -372,7 +372,7 @@ typedef enum {
             [self.errorMessage drawInRect:textRect withAttributes:attrs];
 
             if (self.hasText) {
-                [self drawButton:[self copyButtonRect] title:self.copyLabel];
+                [self drawButton:[self rectForCopyButton] title:self.labelForCopy];
             }
             [self drawButton:[self retryButtonRect] title:self.retryLabel];
             [self drawButton:[self dismissButtonRect] title:self.dismissLabel];
@@ -387,7 +387,7 @@ typedef enum {
         }
         NSPoint pt = [self convertPoint:event.locationInWindow fromView:nil];
         int32_t action = 0;
-        if (self.hasText && NSPointInRect(pt, [self copyButtonRect])) {
+        if (self.hasText && NSPointInRect(pt, [self rectForCopyButton])) {
             action = DICTA_MAC_OVERLAY_COPY;
         } else if (NSPointInRect(pt, [self retryButtonRect])) {
             action = DICTA_MAC_OVERLAY_RETRY;
@@ -1101,7 +1101,7 @@ void dicta_macos_overlay_error(
         g_overlay_view.mode = OVERLAY_MODE_ERROR;
         g_overlay_view.errorMessage = ns_string(message);
         g_overlay_view.hasText = has_text ? YES : NO;
-        g_overlay_view.copyLabel = ns_string(copy_label);
+        g_overlay_view.labelForCopy = ns_string(copy_label);
         g_overlay_view.retryLabel = ns_string(retry_label);
         g_overlay_view.dismissLabel = ns_string(dismiss_label);
         [g_overlay_view setNeedsDisplay:YES];
