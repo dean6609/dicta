@@ -2,22 +2,39 @@ use super::{pw, runtime::WM_TRAY, wide};
 use crate::{
     config::Config,
     locale::{shortcut, text},
+    models,
 };
+use std::path::PathBuf;
 use windows::core::w;
 use windows::Win32::Foundation::*;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
-pub const DICTATE: u32 = 1;
-pub const PAUSE: u32 = 2;
 pub const SHORTCUT: u32 = 3;
-pub const CLEANUP: u32 = 4;
 pub const COPY: u32 = 5;
 pub const EXIT: u32 = 6;
 pub const AUTOSTART: u32 = 7;
-pub const MODELS: u32 = 8;
+pub const MODELS_MORE: u32 = 8;
 pub const DEFAULT_MIC: u32 = 100;
 pub const MIC_FIRST: u32 = 101;
+pub const MODEL_FIRST: u32 = 1000;
+
+pub(super) fn ready_model_path(model: &models::Model) -> Option<PathBuf> {
+    if let Ok(cache) = model.cache_path() {
+        if model.ready(&cache) {
+            return Some(cache);
+        }
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            let bundled = dir.join("models").join(&model.weights().filename);
+            if model.ready(&bundled) {
+                return Some(bundled);
+            }
+        }
+    }
+    None
+}
 pub struct Tray {
     data: NOTIFYICONDATAW,
 }
@@ -46,17 +63,13 @@ impl Tray {
             let _ = Shell_NotifyIconW(NIM_ADD, &self.data);
         }
     }
-    pub fn update(&mut self, config: &Config, paused: bool) {
-        let text = if paused {
-            format!("Dicta · {}", text("Pausado", "Paused"))
-        } else {
-            format!(
-                "Dicta · {} {} {}",
-                text("Pulsa", "Press"),
-                shortcut(config.key, config.modifiers),
-                text("para iniciar/detener", "to start/stop")
-            )
-        };
+    pub fn update(&mut self, config: &Config) {
+        let text = format!(
+            "Dicta · {} {} {}",
+            text("Pulsa", "Press"),
+            shortcut(config.key, config.modifiers),
+            text("para iniciar/detener", "to start/stop")
+        );
         let mut tip: Vec<u16> = text.encode_utf16().take(126).collect();
         tip.push(0);
         self.data.szTip.fill(0);
@@ -91,10 +104,10 @@ impl Drop for Tray {
 pub fn menu(
     hwnd: HWND,
     config: &Config,
-    recording: bool,
-    paused: bool,
     copy: bool,
     microphones: &[String],
+    model_indices: &[usize],
+    active_model_key: &str,
     autostart: bool,
 ) -> u32 {
     unsafe {
@@ -105,29 +118,6 @@ pub fn menu(
             let text = wide(text);
             let _ = AppendMenuW(menu, flags, id as usize, pw(&text));
         };
-        add(
-            DICTATE,
-            if recording {
-                text("Detener dictado", "Stop dictation")
-            } else {
-                text("Iniciar dictado", "Start dictation")
-            },
-            MF_STRING
-                | if paused {
-                    MF_GRAYED
-                } else {
-                    MENU_ITEM_FLAGS(0)
-                },
-        );
-        add(
-            PAUSE,
-            if paused {
-                text("Reanudar", "Resume")
-            } else {
-                text("Pausar", "Pause")
-            },
-            MF_STRING,
-        );
         if let Ok(microphone) = CreatePopupMenu() {
             let _ = AppendMenuW(
                 microphone,
@@ -159,22 +149,48 @@ pub fn menu(
                 windows::core::PCWSTR(super::wide(text("Micrófono", "Microphone")).as_ptr()),
             );
         }
-        add(
-            SHORTCUT,
-            text("Cambiar atajo…", "Change shortcut…"),
-            MF_STRING,
-        );
-        add(MODELS, text("Modelos…", "Models…"), MF_STRING);
-        add(
-            CLEANUP,
-            text("Limpieza básica", "Basic cleanup"),
-            MF_STRING
-                | if config.cleanup {
-                    MF_CHECKED
+        if let Ok(models_menu) = CreatePopupMenu() {
+            let catalog = models::catalog();
+            for (i, &catalog_index) in model_indices.iter().enumerate() {
+                let Some(model) = catalog.get(catalog_index) else {
+                    continue;
+                };
+                let mb = model.weights().size_bytes / 1_048_576;
+                let label = if ready_model_path(model).is_some() {
+                    format!("{} · {} MiB", model.name, mb)
                 } else {
-                    MENU_ITEM_FLAGS(0)
-                },
+                    format!(
+                        "{} · {} MiB ({})",
+                        model.name,
+                        mb,
+                        text("descargar", "download")
+                    )
+                };
+                let flags = MF_STRING
+                    | if model.key() == active_model_key {
+                        MF_CHECKED
+                    } else {
+                        MENU_ITEM_FLAGS(0)
+                    };
+                let label = wide(&label);
+                let _ = AppendMenuW(models_menu, flags, MODEL_FIRST as usize + i, pw(&label));
+            }
+            let _ = AppendMenuW(models_menu, MF_SEPARATOR, 0, windows::core::PCWSTR::null());
+            let more = wide(text("Más modelos…", "More models…"));
+            let _ = AppendMenuW(models_menu, MF_STRING, MODELS_MORE as usize, pw(&more));
+            let _ = AppendMenuW(
+                menu,
+                MF_POPUP,
+                models_menu.0 as usize,
+                windows::core::PCWSTR(super::wide(text("Modelos", "Models")).as_ptr()),
+            );
+        }
+        let shortcut_label = format!(
+            "{} ({})…",
+            text("Cambiar atajo", "Change shortcut"),
+            shortcut(config.key, config.modifiers)
         );
+        add(SHORTCUT, &shortcut_label, MF_STRING);
         add(
             AUTOSTART,
             text("Iniciar con Windows", "Start with Windows"),

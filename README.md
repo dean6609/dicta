@@ -24,7 +24,7 @@ Run **Dicta** in the system tray / menu bar on **Windows, macOS and Linux** (`Ct
 
 <img src="docs/images/how-it-works.svg" alt="Step 1: press Ctrl + Space on Windows or run dicta --record on Linux and macOS. Step 2: speak while audio is recognized locally. Step 3: text appears at your cursor on Windows or on stdout on Linux and macOS." width="100%">
 
-- **Desktop tray / menu bar app (Windows, macOS, Linux):** click where you want to write, press the shortcut (**Ctrl + Space** on Windows and Linux X11, **Option + Space** on macOS, or a system shortcut bound to `dicta --toggle` on Wayland) and speak, then press it again to insert the text. Press **Esc** to cancel. Shortcut, microphone, model, cleanup and startup live in the tray / menu bar.
+- **Desktop tray / menu bar app (Windows, macOS, Linux):** click where you want to write, press the shortcut (**Ctrl + Space** on Windows and Linux X11, **Option + Space** on macOS, or a system shortcut bound to `dicta --toggle` on Wayland) and speak, then press it again to insert the text. Press **Esc** to cancel. Microphone, models, shortcut and startup live in the tray / menu bar.
 - **Terminal CLI (all platforms):** run `dicta --record`, speak and press **Enter**. Dicta prints the recognized text to `stdout` so you can pipe it into `wl-copy`, `xclip`, `pbcopy` or any script.
 
 ## What you get
@@ -44,7 +44,7 @@ All three platforms are built from the same Rust and C++ core and published in t
 ### Windows x64 (tray app)
 
 1. Download **Dicta-0.5.0-Setup.exe** from the [latest release](https://github.com/dean6609/dicta/releases/latest).
-2. Run it and choose a speech model. Dicta automatically recommends **Cohere Transcribe 2** on systems with a GPU or **Cohere Transcribe 2 Nano** on CPU-only systems, and you can switch later from the tray.
+2. Run it and choose a speech model. Dicta filters models to what fits your hardware—recommending **Cohere Transcribe 2** on systems with a capable GPU or **Cohere Transcribe 2 Nano** on CPU-only / low-VRAM systems—and you can switch anytime from the tray's **Models** submenu.
 3. Open any app and press **Ctrl + Space**.
 
 Setup downloads the chosen model once (~2,243 MiB for Cohere Transcribe 2 on GPU, ~503 MiB for Cohere Transcribe 2 Nano on CPU) and checks its SHA-256 hash. No administrator rights are needed, and settings and models survive updates and uninstalls.
@@ -97,7 +97,7 @@ Smaller models such as Moonshine (from 34 MiB) are available in the catalog (`di
 
 ## Pauses, punctuation and your own words
 
-Speech models close a sentence whenever you pause. Cleanup (on by default; pass `--raw` on CLI or toggle it in the Windows tray) enables the model's native clean transcript style when supported (such as Cohere Transcribe 2), keeps one mark per pause, drops marks before the first word and rejoins a sentence split before a connecting word such as *y*, *porque*, *and* or *because*. Text that looks like code is left alone.
+Speech models close a sentence whenever you pause. Cleanup (on by default; pass `--raw` on CLI) enables the model's native clean transcript style when supported (such as Cohere Transcribe 2), keeps one mark per pause, drops marks before the first word and rejoins a sentence split before a connecting word such as *y*, *porque*, *and* or *because*. Text that looks like code is left alone.
 
 English names and technical terms inside Spanish speech are often spelled the way they sound. To fix recurring terms, create `replacements.txt` in your data folder (`%LOCALAPPDATA%\Dicta` on Windows, `~/Library/Application Support/Dicta` on macOS or `~/.local/share/dicta` on Linux) with one entry per line. When cleanup is enabled, `heard = written` entries are applied as whole-word, case-insensitive replacements, and both `written` targets and plain terms (lines without `=`) are passed into native vocabulary biasing on models that support it:
 

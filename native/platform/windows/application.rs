@@ -27,7 +27,6 @@ pub struct Application {
     pub config: Config,
     pub tray: Tray,
     pub overlay: Overlay,
-    pub paused: bool,
     pub phase: Phase,
     pub last_text: Option<String>,
     worker: Worker,
@@ -56,14 +55,13 @@ impl Application {
     ) -> windows::core::Result<Self> {
         hotkey::configure(config.key, config.modifiers);
         let mut tray = Tray::create(hwnd)?;
-        tray.update(&config, false);
+        tray.update(&config);
         let measure_voice = metrics.is_some();
         Ok(Self {
             hwnd,
             config,
             tray,
             overlay: Overlay::create(hwnd, inspect)?,
-            paused: false,
             phase: Phase::Idle,
             last_text: None,
             worker: Self::start_worker(hwnd, model, measure_voice),
@@ -104,6 +102,9 @@ impl Application {
             },
         )
     }
+    pub fn target_window(&self) -> Option<HWND> {
+        (self.phase != Phase::Idle && !self.target.0.is_null()).then_some(self.target)
+    }
     pub fn set_model(&mut self, path: PathBuf) {
         self.cancel();
         self.worker = Self::start_worker(self.hwnd, path, self.metrics.is_some());
@@ -113,7 +114,7 @@ impl Application {
             self.phase = Phase::Idle;
             self.overlay.hide();
         }
-        if self.phase != Phase::Idle || self.paused {
+        if self.phase != Phase::Idle {
             return None;
         }
         let id = self.sessions.begin()?;
@@ -236,22 +237,9 @@ impl Application {
         self.last_text = None;
         self.timer();
     }
-    pub fn unload_model(&self) {
-        let _ = self.worker.unload();
-    }
-    pub fn pause(&mut self, paused: bool) {
-        self.cancel();
-        if paused {
-            self.unload_model();
-        }
-        self.paused = paused;
-        self.sessions.set_paused(paused);
-        hotkey::pause(paused);
-        self.tray.update(&self.config, paused);
-    }
     pub fn save(&mut self) {
         hotkey::configure(self.config.key, self.config.modifiers);
-        self.tray.update(&self.config, self.paused);
+        self.tray.update(&self.config);
         if let Err(error) = self.config.save() {
             self.fail(&format!("No se pudieron guardar los ajustes. {error}"));
         }

@@ -107,127 +107,196 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
         let view = state.try_borrow().ok().map(|app| {
             (
                 app.config.clone(),
-                app.phase == Phase::Listening,
-                app.paused,
                 app.last_text.is_some(),
                 app.overlay.menu_owner().unwrap_or(hwnd),
+                app.target_window(),
             )
         });
-        let Some((config, recording, paused, copy, owner)) = view else {
+        let Some((config, copy, owner, active_target)) = view else {
             return LRESULT(0);
         };
+        let restore_focus = || {
+            if let Some(target) = active_target {
+                let _ = SetForegroundWindow(target);
+            } else if GetForegroundWindow() == owner {
+                let target = HWND(LAST_TARGET.load(Ordering::Acquire) as *mut _);
+                let _ = SetForegroundWindow(target);
+            }
+        };
         super::diagnostics::event("menu.devices.begin");
-        let devices = if [WM_SHORTCUT, WM_MODELS].contains(&msg) {
-            Vec::new()
+        let (devices, model_indices, active_model_key) = if [WM_SHORTCUT, WM_MODELS].contains(&msg)
+        {
+            (Vec::new(), Vec::new(), String::new())
         } else {
-            microphones().unwrap_or_default()
+            let devices = microphones().unwrap_or_default();
+            let catalog = crate::models::catalog();
+            let mut indices = crate::models::recommendations();
+            let active_key = crate::models::selected(&config.model_id).key();
+            for (idx, model) in catalog.iter().enumerate() {
+                if !indices.contains(&idx)
+                    && (tray::ready_model_path(model).is_some() || model.key() == active_key)
+                {
+                    indices.push(idx);
+                }
+            }
+            (devices, indices, active_key)
         };
         super::diagnostics::event("menu.devices.end");
         MENU_OPEN.store(true, Ordering::Release);
         let chosen = if msg == WM_SHORTCUT {
             tray::SHORTCUT
         } else if msg == WM_MODELS {
-            tray::MODELS
+            tray::MODELS_MORE
         } else {
             tray::menu(
                 owner,
                 &config,
-                recording,
-                paused,
                 copy,
                 &devices,
+                &model_indices,
+                &active_model_key,
                 preferences::autostart(),
             )
         };
         super::diagnostics::event(&format!("menu.selected.{chosen}"));
-        MENU_OPEN.store(false, Ordering::Release);
-        if GetForegroundWindow() == owner {
-            let target = HWND(LAST_TARGET.load(Ordering::Acquire) as *mut _);
-            let _ = SetForegroundWindow(target);
-        }
-        if chosen == tray::MODELS {
-            if let Ok(mut app) = state.try_borrow_mut() {
-                app.cancel();
-                app.unload_model();
-            }
+        if chosen == tray::MODELS_MORE {
             hotkey::pause(true);
             let result = models_ui::run(&config, true);
-            if let Ok(mut app) = state.try_borrow_mut() {
-                match result {
-                    Ok(Some((id, path))) => {
+            hotkey::pause(false);
+            match result {
+                Ok(Some((id, path))) => {
+                    MENU_OPEN.store(false, Ordering::Release);
+                    if let Ok(mut app) = state.try_borrow_mut() {
                         app.config.model_id = id;
                         app.config.choose_model = false;
                         app.set_model(path);
                         app.save();
                     }
-                    Err(error) => app.fail(&error.to_string()),
-                    _ => {}
                 }
-                hotkey::pause(app.paused);
+                Ok(None) => {
+                    restore_focus();
+                    MENU_OPEN.store(false, Ordering::Release);
+                }
+                Err(error) => {
+                    MENU_OPEN.store(false, Ordering::Release);
+                    if let Ok(mut app) = state.try_borrow_mut() {
+                        app.fail(&error.to_string());
+                    }
+                }
+            }
+        } else if chosen >= tray::MODEL_FIRST
+            && chosen < tray::MODEL_FIRST + model_indices.len() as u32
+        {
+            let catalog_index = model_indices[(chosen - tray::MODEL_FIRST) as usize];
+            let model = &crate::models::catalog()[catalog_index];
+            if let Some(cache_path) = tray::ready_model_path(model) {
+                let already_active = crate::models::selected(&config.model_id).key() == model.key();
+                if already_active {
+                    restore_focus();
+                    MENU_OPEN.store(false, Ordering::Release);
+                } else {
+                    if GetForegroundWindow() == owner {
+                        let target = HWND(LAST_TARGET.load(Ordering::Acquire) as *mut _);
+                        let _ = SetForegroundWindow(target);
+                    }
+                    MENU_OPEN.store(false, Ordering::Release);
+                    if let Ok(mut app) = state.try_borrow_mut() {
+                        app.config.model_id = model.key();
+                        app.config.choose_model = false;
+                        app.set_model(cache_path);
+                        app.save();
+                    }
+                }
+            } else {
+                hotkey::pause(true);
+                let result = models_ui::download_model(&config, catalog_index);
+                hotkey::pause(false);
+                match result {
+                    Ok(Some((id, path))) => {
+                        MENU_OPEN.store(false, Ordering::Release);
+                        if let Ok(mut app) = state.try_borrow_mut() {
+                            app.config.model_id = id;
+                            app.config.choose_model = false;
+                            app.set_model(path);
+                            app.save();
+                        }
+                    }
+                    Ok(None) => {
+                        restore_focus();
+                        MENU_OPEN.store(false, Ordering::Release);
+                    }
+                    Err(error) => {
+                        MENU_OPEN.store(false, Ordering::Release);
+                        if let Ok(mut app) = state.try_borrow_mut() {
+                            app.fail(&error.to_string());
+                        }
+                    }
+                }
             }
         } else if chosen == tray::SHORTCUT {
-            if let Ok(mut app) = state.try_borrow_mut() {
-                app.cancel();
-            }
             hotkey::pause(true);
             let shortcut = preferences::shortcut(&config);
-            if let Ok(mut app) = state.try_borrow_mut() {
-                match shortcut {
-                    Ok(Some((key, mods))) => {
+            hotkey::pause(false);
+            match shortcut {
+                Ok(Some((key, mods))) => {
+                    restore_focus();
+                    MENU_OPEN.store(false, Ordering::Release);
+                    if let Ok(mut app) = state.try_borrow_mut() {
                         app.config.key = key;
                         app.config.modifiers = mods;
                         app.save();
                     }
-                    Err(_) => app.fail("No se pudieron abrir los ajustes de atajo."),
-                    _ => {}
                 }
-                hotkey::pause(app.paused);
-            }
-        } else if let Ok(mut app) = state.try_borrow_mut() {
-            match chosen {
-                tray::DICTATE => {
-                    if recording {
-                        app.restore_target();
-                        app.stop();
-                    } else {
-                        let target = HWND(LAST_TARGET.load(Ordering::Acquire) as *mut _);
-                        let _ = SetForegroundWindow(target);
-                        app.start(target);
+                Ok(None) => {
+                    restore_focus();
+                    MENU_OPEN.store(false, Ordering::Release);
+                }
+                Err(_) => {
+                    MENU_OPEN.store(false, Ordering::Release);
+                    if let Ok(mut app) = state.try_borrow_mut() {
+                        app.fail("No se pudieron abrir los ajustes de atajo.");
                     }
                 }
-                tray::PAUSE => {
-                    let paused = !app.paused;
-                    app.pause(paused);
-                }
-                tray::CLEANUP => {
-                    app.config.cleanup = !app.config.cleanup;
-                    app.save();
-                }
-                tray::COPY => app.copy(),
-                tray::AUTOSTART => {
+            }
+        } else if chosen == 0 || chosen == tray::AUTOSTART {
+            if chosen == tray::AUTOSTART {
+                if let Ok(mut app) = state.try_borrow_mut() {
                     if preferences::set_autostart(!preferences::autostart()).is_err() {
                         app.fail("No se pudieron guardar los ajustes de inicio con Windows.");
                     }
                 }
-                tray::EXIT => {
-                    app.cancel();
-                    PostQuitMessage(0);
+            }
+            restore_focus();
+            MENU_OPEN.store(false, Ordering::Release);
+        } else {
+            if GetForegroundWindow() == owner {
+                let target = HWND(LAST_TARGET.load(Ordering::Acquire) as *mut _);
+                let _ = SetForegroundWindow(target);
+            }
+            MENU_OPEN.store(false, Ordering::Release);
+            if let Ok(mut app) = state.try_borrow_mut() {
+                match chosen {
+                    tray::COPY => app.copy(),
+                    tray::EXIT => {
+                        app.cancel();
+                        PostQuitMessage(0);
+                    }
+                    tray::DEFAULT_MIC => {
+                        app.cancel();
+                        app.config.microphone = None;
+                        app.save();
+                    }
+                    index
+                        if index >= tray::MIC_FIRST
+                            && index < tray::MIC_FIRST + devices.len() as u32 =>
+                    {
+                        app.cancel();
+                        app.config.microphone =
+                            Some(devices[(index - tray::MIC_FIRST) as usize].clone());
+                        app.save();
+                    }
+                    _ => {}
                 }
-                tray::DEFAULT_MIC => {
-                    app.cancel();
-                    app.config.microphone = None;
-                    app.save();
-                }
-                index
-                    if index >= tray::MIC_FIRST
-                        && index < tray::MIC_FIRST + devices.len() as u32 =>
-                {
-                    app.cancel();
-                    app.config.microphone =
-                        Some(devices[(index - tray::MIC_FIRST) as usize].clone());
-                    app.save();
-                }
-                _ => {}
             }
         }
         return LRESULT(0);
