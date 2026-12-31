@@ -232,7 +232,7 @@ jobs:
           if-no-files-found: error
   release:
     name: Draft release
-    if: inputs.release_tag != ''
+    if: always() && !cancelled() && inputs.release_tag != '' && needs.windows.result == 'success' && needs.macos.result == 'success' && needs.package.result == 'success'
     needs: [windows, macos, package]
     runs-on: ubuntu-latest
     permissions:
