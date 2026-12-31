@@ -153,6 +153,10 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     if dicta::platform::linux::should_handle(&args) {
         return dicta::platform::linux::run(&args);
     }
+    #[cfg(target_os = "macos")]
+    if dicta::platform::macos::should_handle(&args) {
+        return dicta::platform::macos::run(&args);
+    }
     if args.len() < 2 || args[0].starts_with("--") {
         return Err(USAGE.into());
     }

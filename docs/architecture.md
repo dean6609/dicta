@@ -1,8 +1,9 @@
 # Native architecture
 
 Dicta is a Rust core with a native C++ recognition engine and no web
-runtime. On Windows it is a tray application; on Linux and macOS the same core
-builds a terminal binary. Model weights are downloaded separately.
+runtime. On Windows, macOS and Linux it runs as a native desktop tray / menu bar
+application, and the same binary provides terminal commands (`--record`,
+downloads, IPC control). Model weights are downloaded separately.
 
 | Location | Responsibility |
 | --- | --- |
@@ -13,7 +14,9 @@ builds a terminal binary. Model weights are downloaded separately.
 | native/cleanup.rs | Mechanical text cleanup and the user's word list |
 | native/paths.rs | Per-user settings and model cache folder on each system |
 | native/transfer.rs | One HTTPS download (WinHTTP on Windows, curl elsewhere) |
-| native/platform/windows/ | Tray, shortcut, indicator, settings and text insertion |
+| native/platform/windows/ | Windows tray, shortcut, Direct2D indicator, settings and text insertion |
+| native/platform/macos/ | macOS Objective-C bridge, menu bar, Carbon shortcut, floating panel, IPC and safe paste |
+| native/platform/linux/ | Linux X11/Wayland daemon, StatusNotifier tray, IPC and safe text insertion |
 | native/models.rs | Catalog, selected model and verified downloads |
 | native/setup/ | Windows setup wizard, owned-file installation and removal |
 | scripts/ | Build tools, checks, Windows installer and Linux/macOS packages |
@@ -22,23 +25,26 @@ builds a terminal binary. Model weights are downloaded separately.
 
 ## Application flow
 
-The first shortcut press starts recording; the second stops capture and submits
-recognition. Escape cancels. The UI thread owns Windows resources. Audio capture
-and inference work outside it; blocking downloads run on a worker. Session IDs
-prevent late or cancelled results from being inserted.
+The first shortcut press starts recording (`Ctrl + Space` on Windows and Linux
+X11, `Option + Space` on macOS, or `dicta --toggle` on Wayland); the second
+stops capture and submits recognition. Escape cancels. Each platform's UI thread
+owns native resources. Audio capture and inference work outside it; blocking
+downloads run on a worker. Session IDs prevent late or cancelled results from
+being inserted.
 
 Audio stays in memory. Recognition produces text for the originally focused
 editor. Insertion requires an unchanged destination and released modifiers.
 Clipboard contents are restored only while still owned by the app; a newer user
-copy is preserved. Failed insertion retains text for explicit recovery.
+copy is preserved. Failed insertion (or missing Accessibility permission on
+macOS) retains text for explicit recovery.
 
-The indicator does not take focus. Its microphone bars use actual input levels.
-The tray controls shortcut, microphone, model, optional cleanup and startup.
-The model unloads after idle time. Hidden UI does not run an animation timer.
+The floating indicator on Windows and macOS does not take focus, and its
+microphone bars use actual input levels. The tray / menu bar controls shortcut,
+microphone, model, optional cleanup and startup. The model unloads after idle
+time, and hidden UI runs no animation timer.
 
-`dicta --record` is the same capture, recognition and cleanup without
-a window: it records until Enter or a time limit and prints the text. It is the
-whole user interface on Linux and macOS.
+`dicta --record` is the same capture, recognition and cleanup without a window:
+it records until Enter or a time limit and prints the text on any platform.
 
 ## Text cleanup
 

@@ -150,8 +150,14 @@ jobs:
           mkdir "$RUNNER_TEMP/unpacked"
           tar -xzf artifacts/*.tar.gz -C "$RUNNER_TEMP/unpacked"
           "$RUNNER_TEMP"/unpacked/*/install.sh --prefix "$RUNNER_TEMP/prefix" < /dev/null
-          ! "$RUNNER_TEMP/prefix/bin/dicta" > "$RUNNER_TEMP/usage.txt" 2>&1
+          "$RUNNER_TEMP/prefix/bin/dicta" --help > "$RUNNER_TEMP/usage.txt" 2>&1
           grep -q '^Usage:' "$RUNNER_TEMP/usage.txt"
+          if [ "$(uname -s)" = Linux ]; then
+            ! env -u DISPLAY -u WAYLAND_DISPLAY "$RUNNER_TEMP/prefix/bin/dicta" > "$RUNNER_TEMP/headless.txt" 2>&1
+            grep -q '^Usage:' "$RUNNER_TEMP/headless.txt"
+          fi
+          ! "$RUNNER_TEMP/prefix/bin/dicta" --status > "$RUNNER_TEMP/status.txt" 2>&1
+          grep -q '"running":false' "$RUNNER_TEMP/status.txt"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: Dicta-${{ runner.os }}

@@ -41,10 +41,11 @@ cargo build --locked --release
 ```
 
 The first build compiles the engine from the crate sources, which takes a few
-minutes. The result is one static binary tuned for the build machine: CPU
-recognition on Linux, Metal with CPU fallback on macOS. These systems get the
-terminal commands only; the tray application, global shortcut and text
-insertion are Windows code.
+minutes. The result is one native binary tuned for the build machine: CPU
+recognition on Linux, Metal with CPU fallback on macOS. Running `./target/release/dicta`
+in a graphical session starts the native tray / menu bar app (`Ctrl + Space` on
+Linux X11, `dicta --toggle` on Wayland, `Option + Space` on macOS), and
+`--record` runs terminal dictation anywhere.
 
 `./scripts/package-unix.sh` builds the portable release package for the
 current system in `artifacts/`: on Linux, shared engine libraries with one CPU

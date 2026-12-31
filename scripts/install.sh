@@ -28,11 +28,13 @@ if [ "$(uname -s)" = Darwin ]; then
     data="$HOME/Library/Application Support/Dicta"
     old_data="$HOME/Library/Application Support/DictadoLite"
     desktop_file=""
+    launch_agent="$HOME/Library/LaunchAgents/com.dicta.app.plist"
 else
     data="${XDG_DATA_HOME:-$HOME/.local/share}/dicta"
     old_data="${XDG_DATA_HOME:-$HOME/.local/share}/dictado-lite"
     desktop_dir="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
     desktop_file="$desktop_dir/dicta.desktop"
+    launch_agent=""
 fi
 
 # Only a link into our own folder is ours to replace or remove.
@@ -97,10 +99,16 @@ if [ $action = uninstall ]; then
         if [ -n "$desktop_file" ] && [ -f "$desktop_file" ] && [ ! -L "$desktop_file" ]; then
             rm -f "$desktop_file"
         fi
+        if [ -n "$launch_agent" ] && [ -f "$launch_agent" ] && [ ! -L "$launch_agent" ]; then
+            rm -f "$launch_agent"
+        fi
         echo "Removed Dicta from $prefix."
     else
         if [ -n "$desktop_file" ] && [ -f "$desktop_file" ] && [ ! -L "$desktop_file" ]; then
             rm -f "$desktop_file"
+        fi
+        if [ -n "$launch_agent" ] && [ -f "$launch_agent" ] && [ ! -L "$launch_agent" ]; then
+            rm -f "$launch_agent"
         fi
         echo "Dicta is not installed in $prefix."
     fi
@@ -187,4 +195,8 @@ if ! ls "$data/models" 2>/dev/null | grep -q '\.gguf$'; then
     *) echo "Download it later with: $command --download-model" ;;
     esac
 fi
-echo "Dictate with: $command --record"
+echo "Launch the desktop app with: $command"
+if [ "$(uname -s)" != Darwin ]; then
+    echo "On Wayland, bind a desktop shortcut to: $command --toggle"
+fi
+echo "Or dictate in a terminal with: $command --record"
