@@ -1,8 +1,8 @@
 name: Build
-# One workflow, sized for a free account: pull requests check Linux (1x minutes)
-# and Windows (2x, with cached tools, engine and cargo output). macOS costs 10x
-# and runs only when asked or released. The manual release run reuses the same
-# Windows job and adds the Linux and macOS terminal packages.
+# One workflow for all platforms: pull requests check Linux and Windows, and
+# run macOS (on a single macos-latest runner) whenever macOS-relevant paths
+# change. Manual dispatch can also run macOS checks and Linux/macOS packages,
+# or draft a release that reuses the same Windows, macOS and Linux package jobs.
 on:
   pull_request:
   workflow_dispatch:
@@ -12,7 +12,7 @@ on:
         type: string
         default: ''
       check_macos:
-        description: 'Also check the macOS build and the Linux/macOS packages (10x minutes)'
+        description: 'Also check the macOS build and the Linux/macOS packages'
         type: boolean
         default: false
 permissions:
@@ -21,6 +21,51 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  changes:
+    name: Detect changes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    outputs:
+      macos: ${{ steps.filter.outputs.macos }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+      - name: Check macOS-relevant paths
+        id: filter
+        run: |
+          changed=$(git diff --name-only "origin/${GITHUB_BASE_REF}...HEAD")
+          macos=false
+          while IFS= read -r file; do
+            case "$file" in
+              native/platform/macos/* | \
+              native/engine/* | \
+              native/audio/* | \
+              native/audio.rs | \
+              native/cleanup.rs | \
+              native/config.rs | \
+              native/lib.rs | \
+              native/locale.rs | \
+              native/main.rs | \
+              native/models.rs | \
+              native/paths.rs | \
+              native/platform/mod.rs | \
+              native/session.rs | \
+              native/transfer.rs | \
+              build.rs | \
+              Cargo.toml | \
+              Cargo.lock | \
+              rust-toolchain.toml | \
+              .cargo/config.toml | \
+              scripts/package-unix.sh | \
+              scripts/install.sh | \
+              .github/workflows/native.yml)
+                macos=true
+                break
+                ;;
+            esac
+          done <<< "$changed"
+          echo "macos=$macos" >> "$GITHUB_OUTPUT"
   linux:
     name: Linux x64
     if: github.event_name == 'pull_request'
@@ -34,7 +79,10 @@ jobs:
           path: |
             ~/.cargo/registry
             target
-          key: linux-cargo-${{ hashFiles('Cargo.lock', '.cargo/config.toml', 'rust-toolchain.toml') }}
+          key: linux-cargo-${{ hashFiles('Cargo.lock', '.cargo/config.toml', 'rust-toolchain.toml') }}-${{ github.ref_name }}
+          restore-keys: |
+            linux-cargo-${{ hashFiles('Cargo.lock', '.cargo/config.toml', 'rust-toolchain.toml') }}-
+            linux-cargo-
       - name: Format, lint and test
         run: |
           cargo fmt --all --check
@@ -42,21 +90,46 @@ jobs:
           cargo test --locked
   macos:
     name: macOS arm64
-    if: github.event_name == 'workflow_dispatch' && inputs.check_macos
-    runs-on: macos-15
+    needs: [changes]
+    if: always() && !cancelled() && ((github.event_name == 'pull_request' && needs.changes.outputs.macos == 'true') || (github.event_name == 'workflow_dispatch' && (inputs.check_macos || inputs.release_tag != '')))
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ inputs.release_tag }}
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: |
             ~/.cargo/registry
             target
-          key: macos-cargo-${{ hashFiles('Cargo.lock', '.cargo/config.toml', 'rust-toolchain.toml') }}
+          key: macos-cargo-${{ hashFiles('Cargo.lock', '.cargo/config.toml', 'rust-toolchain.toml') }}-${{ github.ref_name }}
+          restore-keys: |
+            macos-cargo-${{ hashFiles('Cargo.lock', '.cargo/config.toml', 'rust-toolchain.toml') }}-
+            macos-cargo-
       - name: Format, lint and test
         run: |
           cargo fmt --all --check
           cargo clippy --locked --all-targets -- -D warnings
           cargo test --locked
+      - name: Build the package
+        if: inputs.release_tag != '' || inputs.check_macos
+        run: ./scripts/package-unix.sh
+      - name: Install and start it
+        if: inputs.release_tag != '' || inputs.check_macos
+        run: |
+          mkdir "$RUNNER_TEMP/unpacked"
+          tar -xzf artifacts/*.tar.gz -C "$RUNNER_TEMP/unpacked"
+          "$RUNNER_TEMP"/unpacked/*/install.sh --prefix "$RUNNER_TEMP/prefix" < /dev/null
+          "$RUNNER_TEMP/prefix/bin/dicta" --help > "$RUNNER_TEMP/usage.txt" 2>&1
+          grep -q '^Usage:' "$RUNNER_TEMP/usage.txt"
+          ! "$RUNNER_TEMP/prefix/bin/dicta" --status > "$RUNNER_TEMP/status.txt" 2>&1
+          grep -q '"running":false' "$RUNNER_TEMP/status.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: inputs.release_tag != '' || inputs.check_macos
+        with:
+          name: Dicta-macOS
+          path: artifacts/*.tar.gz
+          if-no-files-found: error
   windows:
     name: Windows x64
     runs-on: windows-2025
@@ -118,31 +191,26 @@ jobs:
           path: artifacts/*-Setup.exe
           if-no-files-found: error
   package:
-    name: ${{ matrix.name }} package
+    name: Linux x64 package
     if: inputs.release_tag != '' || inputs.check_macos
-    strategy:
-      matrix:
-        include:
-          # The oldest supported image links the oldest glibc, so the binary
-          # runs on more distributions.
-          - name: Linux x64
-            os: ubuntu-22.04
-          - name: macOS arm64
-            os: macos-15
-    runs-on: ${{ matrix.os }}
+    # The oldest supported image links the oldest glibc, so the binary
+    # runs on more distributions.
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: ${{ inputs.release_tag }}
       - name: Audio headers
-        if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: |
             ~/.cargo/registry
             target/package
-          key: package-${{ matrix.os }}-${{ hashFiles('Cargo.lock', '.cargo/config.toml', 'rust-toolchain.toml', 'scripts/package-unix.sh') }}
+          key: package-ubuntu-22.04-${{ hashFiles('Cargo.lock', '.cargo/config.toml', 'rust-toolchain.toml', 'scripts/package-unix.sh') }}-${{ github.ref_name }}
+          restore-keys: |
+            package-ubuntu-22.04-${{ hashFiles('Cargo.lock', '.cargo/config.toml', 'rust-toolchain.toml', 'scripts/package-unix.sh') }}-
+            package-ubuntu-22.04-
       - name: Build the package
         run: ./scripts/package-unix.sh
       - name: Install and start it
@@ -152,21 +220,19 @@ jobs:
           "$RUNNER_TEMP"/unpacked/*/install.sh --prefix "$RUNNER_TEMP/prefix" < /dev/null
           "$RUNNER_TEMP/prefix/bin/dicta" --help > "$RUNNER_TEMP/usage.txt" 2>&1
           grep -q '^Usage:' "$RUNNER_TEMP/usage.txt"
-          if [ "$(uname -s)" = Linux ]; then
-            ! env -u DISPLAY -u WAYLAND_DISPLAY "$RUNNER_TEMP/prefix/bin/dicta" > "$RUNNER_TEMP/headless.txt" 2>&1
-            grep -q '^Usage:' "$RUNNER_TEMP/headless.txt"
-          fi
+          ! env -u DISPLAY -u WAYLAND_DISPLAY "$RUNNER_TEMP/prefix/bin/dicta" > "$RUNNER_TEMP/headless.txt" 2>&1
+          grep -q '^Usage:' "$RUNNER_TEMP/headless.txt"
           ! "$RUNNER_TEMP/prefix/bin/dicta" --status > "$RUNNER_TEMP/status.txt" 2>&1
           grep -q '"running":false' "$RUNNER_TEMP/status.txt"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: Dicta-${{ runner.os }}
+          name: Dicta-Linux
           path: artifacts/*.tar.gz
           if-no-files-found: error
   release:
     name: Draft release
     if: inputs.release_tag != ''
-    needs: [windows, package]
+    needs: [windows, macos, package]
     runs-on: ubuntu-latest
     permissions:
       contents: write

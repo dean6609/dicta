@@ -70,9 +70,9 @@ Before merging, review the diff and resolve findings. For code changes, run
 compilation; on Linux or macOS run `cargo fmt --all --check`,
 `cargo clippy --locked --all-targets -- -D warnings` and `cargo test --locked`.
 The **Build** workflow runs the same on Linux and Windows for every pull
-request and must be green before merging; macOS is checked only on request
-(`check_macos` when running the workflow by hand), because GitHub bills its
-minutes at ten times the Linux rate. For installer changes,
+request and must be green before merging; macOS runs automatically on a single
+`macos-latest` runner whenever macOS-relevant files change (and on manual
+dispatch with `check_macos` or when drafting a release). For installer changes,
 `./scripts/smoke-installer.ps1` exercises a separate QA installation and
 removal. Documentation-only changes need no application build.
 Prefer squash merge and delete the merged branch. Publish only to this project's
