@@ -35,15 +35,15 @@ Run **Dicta** in the system tray / menu bar on **Windows, macOS and Linux** (`Ct
 
 All three platforms are built from the same Rust and C++ core and published in the [latest release](https://github.com/dean6609/dicta/releases/latest) with no model weights bundled.
 
-| Platform | Package (0.5.0) | Size | Experience and requirements |
+| Platform | Package (0.6.0) | Size | Experience and requirements |
 | --- | --- | --- | --- |
-| **Windows x64** | `Dicta-0.5.0-Setup.exe` | ~56 MiB | Tray app, `Ctrl + Space` shortcut and direct typing. Vulkan GPU or CPU. |
-| **Linux x64** | `Dicta-0.5.0-Linux-x64.tar.gz` | ~9.5 MiB | Tray app (X11 `Ctrl + Space`, Wayland `dicta --toggle`) and terminal CLI (`dicta --record`). CPU (per-ISA modules), glibc 2.35+ and ALSA. |
-| **macOS arm64** | `Dicta-0.5.0-macOS-arm64.tar.gz` | ~3.2 MiB | Menu bar app (`Option + Space`, floating indicator, direct paste with Accessibility) and terminal CLI (`dicta --record`). Apple Silicon, Metal with CPU fallback. |
+| **Windows x64** | `Dicta-0.6.0-Setup.exe` | ~56 MiB | Tray app, `Ctrl + Space` shortcut and direct typing. Vulkan GPU or CPU. |
+| **Linux x64** | `Dicta-0.6.0-Linux-x64.tar.gz` | ~9.5 MiB | Tray app (X11 `Ctrl + Space`, Wayland `dicta --toggle`) and terminal CLI (`dicta --record`). CPU (per-ISA modules), glibc 2.35+ and ALSA. |
+| **macOS arm64** | `Dicta-0.6.0-macOS-arm64.tar.gz` | ~3.2 MiB | Menu bar app (`Option + Space`, floating indicator, direct paste with Accessibility) and terminal CLI (`dicta --record`). Apple Silicon, Metal with CPU fallback. |
 
 ### Windows x64 (tray app)
 
-1. Download **Dicta-0.5.0-Setup.exe** from the [latest release](https://github.com/dean6609/dicta/releases/latest).
+1. Download **Dicta-0.6.0-Setup.exe** from the [latest release](https://github.com/dean6609/dicta/releases/latest).
 2. Run it and choose a speech model. Dicta filters models to what fits your hardware—recommending **Cohere Transcribe 2** on systems with a capable GPU or **Cohere Transcribe 2 Nano** on CPU-only / low-VRAM systems—and you can switch anytime from the tray's **Models** submenu.
 3. Open any app and press **Ctrl + Space**.
 
@@ -51,7 +51,7 @@ Setup downloads the chosen model once (~2,243 MiB for Cohere Transcribe 2 on GPU
 
 ### Linux x64 and macOS arm64 (desktop app & CLI)
 
-1. Download **Dicta-0.5.0-Linux-x64.tar.gz** or **Dicta-0.5.0-macOS-arm64.tar.gz** from the [latest release](https://github.com/dean6609/dicta/releases/latest).
+1. Download **Dicta-0.6.0-Linux-x64.tar.gz** or **Dicta-0.6.0-macOS-arm64.tar.gz** from the [latest release](https://github.com/dean6609/dicta/releases/latest).
 2. Unpack it and run the per-user installer. It installs into `~/.local` and offers to download the recommended model:
 
    ```sh
