@@ -34,8 +34,21 @@ pub struct Paste {
     flags: Arc<Flags>,
     thread: Option<JoinHandle<()>>,
 }
+fn notify_ui(raw: isize) {
+    if raw != 0 {
+        unsafe {
+            let _ = PostMessageW(
+                Some(HWND(raw as *mut _)),
+                super::runtime::WM_WORKER,
+                WPARAM(0),
+                LPARAM(0),
+            );
+        }
+    }
+}
 impl Paste {
-    pub fn start(text: String) -> Self {
+    pub fn start(text: String, notify: HWND) -> Self {
+        let notify_raw = notify.0 as isize;
         let flags = Arc::new(Flags {
             cancelled: AtomicBool::new(false),
             failed: AtomicBool::new(false),
@@ -45,8 +58,9 @@ impl Paste {
         let (ready, published) = mpsc::channel();
         let (result, outcomes) = mpsc::channel();
         let thread = thread::spawn(move || {
-            if let Err(error) = pump(text, worker_flags, result, &ready) {
+            if let Err(error) = pump(text, worker_flags, result, &ready, notify_raw) {
                 let _ = ready.send(Err(error));
+                notify_ui(notify_raw);
             }
         });
         Self {
@@ -105,6 +119,7 @@ struct Owner {
     busy: Cell<bool>,
     flags: Arc<Flags>,
     outcomes: Sender<Outcome>,
+    notify_raw: isize,
     started: Instant,
 }
 impl Owner {
@@ -187,6 +202,7 @@ impl Owner {
                 result,
                 received_at: receipt,
             });
+            notify_ui(self.notify_raw);
             unsafe {
                 PostQuitMessage(0);
             }
@@ -235,6 +251,7 @@ fn pump(
     flags: Arc<Flags>,
     outcomes: Sender<Outcome>,
     ready: &Sender<Result<(), String>>,
+    notify_raw: isize,
 ) -> Result<(), String> {
     // Every Win32 resource/clipboard handle here is owned by this thread.
     unsafe {
@@ -274,6 +291,7 @@ fn pump(
             busy: Cell::new(false),
             flags,
             outcomes,
+            notify_raw,
             started: Instant::now(),
         });
         SetWindowLongPtrW(hwnd, GWLP_USERDATA, (&*owner) as *const Owner as isize);
@@ -306,6 +324,7 @@ fn pump(
         owner.sequence.set(GetClipboardSequenceNumber());
         SetTimer(Some(hwnd), 1, 25, None);
         let _ = ready.send(Ok(()));
+        notify_ui(notify_raw);
         let mut message = MSG::default();
         loop {
             let result = GetMessageW(&mut message, None, 0, 0).0;
@@ -450,7 +469,7 @@ mod tests {
                 assert!(!bitmap.0.is_null());
                 SetClipboardData(CF_BITMAP.0 as u32, Some(HANDLE(bitmap.0))).unwrap();
             }
-            let paste = Paste::start("Recognition fixture".into());
+            let paste = Paste::start("Recognition fixture".into(), HWND::default());
             receive(&paste.published).unwrap();
             *paste.flags.injected.lock().unwrap() = Some(Instant::now());
             {
@@ -469,7 +488,7 @@ mod tests {
                 assert_eq!(GetBitmapBits(bitmap, 16, pixels.as_mut_ptr().cast()), 16);
                 assert_eq!(pixels, [0x00CC8844; 4]);
             }
-            let paste = Paste::start("Second fixture".into());
+            let paste = Paste::start("Second fixture".into(), HWND::default());
             receive(&paste.published).unwrap();
             copy(hwnd, "New user copy fixture").unwrap();
             paste.cancel();
@@ -479,7 +498,7 @@ mod tests {
                 let _guard = Open::new(hwnd).unwrap();
                 assert!(bytes(CF_UNICODETEXT.0 as u32).starts_with(&[b'N', 0, b'e', 0, b'w', 0]));
             }
-            let paste = Paste::start("Cancelled before insertion".into());
+            let paste = Paste::start("Cancelled before insertion".into(), HWND::default());
             receive(&paste.published).unwrap();
             paste.cancel();
             assert!(receive(&paste.outcomes).result.is_err());

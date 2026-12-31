@@ -22,6 +22,7 @@ pub const WM_TRAY: u32 = WM_APP + 4;
 const WM_MENU: u32 = WM_APP + 5;
 const WM_SHORTCUT: u32 = WM_APP + 6;
 const WM_MODELS: u32 = WM_APP + 7;
+pub const WM_WORKER: u32 = WM_APP + 10;
 static MENU_OPEN: AtomicBool = AtomicBool::new(false);
 static LAST_TARGET: AtomicIsize = AtomicIsize::new(0);
 static TASKBAR_CREATED: AtomicU32 = AtomicU32::new(0);
@@ -147,6 +148,7 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
         if chosen == tray::MODELS {
             if let Ok(mut app) = state.try_borrow_mut() {
                 app.cancel();
+                app.unload_model();
             }
             hotkey::pause(true);
             let result = models_ui::run(&config, true);
@@ -230,7 +232,16 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
         }
         return LRESULT(0);
     }
-    if [WM_TOGGLE, WM_CANCEL, WM_TIMER, WM_CLOSE, WM_ENDSESSION].contains(&msg) {
+    if [
+        WM_TOGGLE,
+        WM_CANCEL,
+        WM_TIMER,
+        WM_WORKER,
+        WM_CLOSE,
+        WM_ENDSESSION,
+    ]
+    .contains(&msg)
+    {
         if msg == WM_CANCEL || msg == WM_CLOSE || (msg == WM_ENDSESSION && wp.0 != 0) {
             let _ = EndMenu();
         }
@@ -245,6 +256,7 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
                 }
                 WM_CANCEL => app.cancel(),
                 WM_TIMER => app.tick(MENU_OPEN.load(Ordering::Acquire)),
+                WM_WORKER => app.poll_events(MENU_OPEN.load(Ordering::Acquire)),
                 WM_CLOSE => {
                     app.cancel();
                     PostQuitMessage(0);

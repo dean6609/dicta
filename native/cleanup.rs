@@ -8,6 +8,7 @@ pub trait TextCleaner {
 #[derive(Default)]
 pub struct Conservative {
     replacements: Vec<(String, String)>,
+    vocabulary: Vec<String>,
 }
 impl Conservative {
     /// Rules with the optional word list beside the settings; a missing or
@@ -23,19 +24,48 @@ impl Conservative {
             .map(|text| Self::parse(&text))
             .unwrap_or_default()
     }
-    /// One `heard = written` pair per line; `#` starts a comment.
+    /// One `heard = written` pair or plain vocabulary term per line; `#` starts a comment.
     pub fn parse(text: &str) -> Self {
-        let replacements = text
-            .lines()
-            .filter(|line| !line.trim_start().starts_with('#'))
-            .filter_map(|line| {
-                let (from, to) = line.split_once('=')?;
+        let mut replacements = Vec::new();
+        let mut vocabulary = Vec::new();
+        let mut seen = std::collections::HashSet::new();
+        let mut push_vocab = |term: &str| {
+            let term = term.trim();
+            if vocabulary.len() >= 256
+                || term.is_empty()
+                || term.contains('\0')
+                || term.contains("<|")
+                || term.contains("|>")
+            {
+                return;
+            }
+            if seen.insert(term.to_lowercase()) {
+                vocabulary.push(term.to_string());
+            }
+        };
+        for line in text.lines() {
+            let trimmed = line.trim();
+            if trimmed.is_empty() || trimmed.starts_with('#') {
+                continue;
+            }
+            if let Some((from, to)) = trimmed.split_once('=') {
                 let from = from.trim().to_lowercase();
-                let to = to.trim().to_string();
-                (!from.is_empty() && !to.is_empty()).then_some((from, to))
-            })
-            .collect();
-        Self { replacements }
+                let to = to.trim();
+                if !from.is_empty() && !to.is_empty() {
+                    replacements.push((from, to.to_string()));
+                    push_vocab(to);
+                }
+            } else {
+                push_vocab(trimmed);
+            }
+        }
+        Self {
+            replacements,
+            vocabulary,
+        }
+    }
+    pub fn vocabulary_owned(&self) -> Vec<String> {
+        self.vocabulary.clone()
     }
 }
 pub const REPLACEMENTS_FILE: &str = "replacements.txt";
@@ -58,8 +88,23 @@ fn filler(token: &str) -> bool {
         .into_iter()
         .any(|(first, repeat)| {
             let mut chars = sound.chars();
-            chars.next() == Some(first) && sound.len() >= 4 && chars.all(|c| c == repeat)
+            chars.next() == Some(first) && sound.len() >= 2 && chars.all(|c| c == repeat)
         })
+}
+fn short_filler(token: &str) -> bool {
+    token
+        .strip_suffix(',')
+        .is_some_and(|sound| sound.len() <= 3)
+}
+const STUTTER_WORDS: [&str; 41] = [
+    "el", "la", "los", "las", "un", "una", "unos", "unas", "que", "de", "del", "en", "con", "por",
+    "para", "y", "o", "a", "al", "se", "me", "te", "le", "nos", "the", "an", "to", "of", "in",
+    "on", "for", "with", "and", "or", "that", "is", "are", "i", "we", "you", "it",
+];
+fn stutter_word(token: &str) -> bool {
+    !token.is_empty()
+        && token.chars().all(char::is_alphabetic)
+        && STUTTER_WORDS.contains(&token.to_lowercase().as_str())
 }
 const MARKS: [char; 6] = [',', '.', ';', ':', '!', '?'];
 fn punctuation(text: &str) -> String {
@@ -196,27 +241,43 @@ fn continuations(text: &str) -> String {
 fn replace_words(text: &str, replacements: &[(String, String)]) -> String {
     let mut text = text.to_string();
     for (from, to) in replacements {
-        let lower = text.to_lowercase();
-        if lower.len() != text.len() {
-            // Case folding changed byte offsets; stay safe and skip.
+        if from.is_empty() {
             continue;
         }
+        let mut lower = String::with_capacity(text.len());
+        let mut map: Vec<(usize, usize)> = Vec::with_capacity(text.len());
+        for (byte_idx, ch) in text.char_indices() {
+            let orig_end = byte_idx + ch.len_utf8();
+            for lc in ch.to_lowercase() {
+                let start_len = lower.len();
+                lower.push(lc);
+                for _ in start_len..lower.len() {
+                    map.push((byte_idx, orig_end));
+                }
+            }
+        }
         let mut out = String::with_capacity(text.len());
-        let mut cursor = 0;
-        while let Some(found) = lower[cursor..].find(from.as_str()) {
-            let start = cursor + found;
+        let mut lower_cursor = 0;
+        let mut orig_cursor = 0;
+        while let Some(found) = lower[lower_cursor..].find(from.as_str()) {
+            let start = lower_cursor + found;
             let end = start + from.len();
-            let bounded = lower[..start]
-                .chars()
-                .next_back()
-                .is_none_or(|c| !c.is_alphanumeric())
+            let whole_chars = (start == 0 || map[start - 1] != map[start])
+                && (end == map.len() || map[end - 1] != map[end]);
+            let bounded = whole_chars
+                && lower[..start]
+                    .chars()
+                    .next_back()
+                    .is_none_or(|c| !c.is_alphanumeric())
                 && lower[end..]
                     .chars()
                     .next()
                     .is_none_or(|c| !c.is_alphanumeric());
-            out.push_str(&text[cursor..start]);
             if bounded {
-                let heard = &text[start..end];
+                let orig_start = map[start].0;
+                let orig_end = map[end - 1].1;
+                out.push_str(&text[orig_cursor..orig_start]);
+                let heard = &text[orig_start..orig_end];
                 let mut written = to.clone();
                 if heard.chars().next().is_some_and(char::is_uppercase) {
                     let mut chars = written.chars();
@@ -225,18 +286,17 @@ fn replace_words(text: &str, replacements: &[(String, String)]) -> String {
                     }
                 }
                 out.push_str(&written);
+                orig_cursor = orig_end;
+                lower_cursor = end;
             } else {
-                out.push_str(heard_slice(&text, start, end));
+                let step = lower[start..].chars().next().map_or(1, char::len_utf8);
+                lower_cursor = start + step;
             }
-            cursor = end;
         }
-        out.push_str(&text[cursor..]);
+        out.push_str(&text[orig_cursor..]);
         text = out;
     }
     text
-}
-fn heard_slice(text: &str, start: usize, end: usize) -> &str {
-    &text[start..end]
 }
 impl TextCleaner for Conservative {
     fn clean(&self, original: &str) -> String {
@@ -247,8 +307,19 @@ impl TextCleaner for Conservative {
         let mut acoustic = Vec::with_capacity(tokens.len());
         for (i, &token) in tokens.iter().enumerate() {
             let boundary = i == 0 || tokens[i - 1].ends_with([',', '.', '!', '?']);
-            if boundary && filler(token) && i + 1 < tokens.len() {
-                continue;
+            if boundary && i + 1 < tokens.len() && filler(token) {
+                let drop_filler = !short_filler(token)
+                    || ((i == 0 || !filler(tokens[i - 1]))
+                        && !filler(tokens[i + 1])
+                        && !tokens[i + 1].ends_with(','));
+                if drop_filler {
+                    continue;
+                }
+            }
+            if let Some(&prev) = acoustic.last() {
+                if stutter_word(prev) && stutter_word(token) && prev.eq_ignore_ascii_case(token) {
+                    continue;
+                }
             }
             acoustic.push(token);
         }
@@ -373,6 +444,37 @@ mod tests {
             Conservative::from_file(Path::new("missing-replacements.txt")).clean("sin cambios"),
             "sin cambios"
         );
+    }
+    #[test]
+    fn word_list_handles_unicode_case_length_changes_and_vocabulary() {
+        let cleaner = Conservative::parse(
+            "# comment\nguit jab = GitHub\nKubernetes\nTypeScript\ngithub\n=bad\nbad=\n<|endoftext|>\n",
+        );
+        assert_eq!(cleaner.replacements.len(), 1);
+        assert_eq!(
+            cleaner.vocabulary_owned(),
+            vec!["GitHub", "Kubernetes", "TypeScript"]
+        );
+        assert_eq!(
+            cleaner.clean("İstanbul usa guit jab"),
+            "İstanbul usa GitHub"
+        );
+    }
+    #[test]
+    fn removes_short_fillers_and_function_word_stutters_safely() {
+        let cleaner = Conservative::default();
+        for (before, after) in [
+            ("eh, necesito revisar", "necesito revisar"),
+            ("ehh, necesito revisar", "necesito revisar"),
+            ("Hola, um, vamos a desplegar", "Hola, vamos a desplegar"),
+            ("Hola, em, vamos a desplegar", "Hola, vamos a desplegar"),
+            ("El el archivo", "El archivo"),
+            ("que que mañana", "que mañana"),
+            ("the the file", "the file"),
+            ("I I think", "I think"),
+        ] {
+            assert_eq!(cleaner.clean(before), after, "{before:?}");
+        }
     }
     #[test]
     fn preserves_meaning_names_dates_negation_english_and_code() {
