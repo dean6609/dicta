@@ -36,15 +36,16 @@ Debian and Ubuntu, `alsa-lib-devel` on Fedora). Downloads use the system `curl`.
 git clone https://github.com/dean6609/dicta.git
 cd dicta
 cargo build --locked --release
-./target/release/dicta --download-model handy-computer/parakeet-ultra-gguf/parakeet-ultra-Q8_0.gguf
+./target/release/dicta --download-model
 ./target/release/dicta --record
 ```
 
 The first build compiles the engine from the crate sources, which takes a few
-minutes. The result is one static binary tuned for the build machine: CPU
-recognition on Linux, Metal with CPU fallback on macOS. These systems get the
-terminal commands only; the tray application, global shortcut and text
-insertion are Windows code.
+minutes. The result is one native binary tuned for the build machine: CPU
+recognition on Linux, Metal with CPU fallback on macOS. Running `./target/release/dicta`
+in a graphical session starts the native tray / menu bar app (`Ctrl + Space` on
+Linux X11, `dicta --toggle` on Wayland, `Option + Space` on macOS), and
+`--record` runs terminal dictation anywhere.
 
 `./scripts/package-unix.sh` builds the portable release package for the
 current system in `artifacts/`: on Linux, shared engine libraries with one CPU
@@ -69,9 +70,9 @@ Before merging, review the diff and resolve findings. For code changes, run
 compilation; on Linux or macOS run `cargo fmt --all --check`,
 `cargo clippy --locked --all-targets -- -D warnings` and `cargo test --locked`.
 The **Build** workflow runs the same on Linux and Windows for every pull
-request and must be green before merging; macOS is checked only on request
-(`check_macos` when running the workflow by hand), because GitHub bills its
-minutes at ten times the Linux rate. For installer changes,
+request and must be green before merging; macOS runs automatically on a single
+`macos-latest` runner whenever macOS-relevant files change (and on manual
+dispatch with `check_macos` or when drafting a release). For installer changes,
 `./scripts/smoke-installer.ps1` exercises a separate QA installation and
 removal. Documentation-only changes need no application build.
 Prefer squash merge and delete the merged branch. Publish only to this project's

@@ -66,7 +66,7 @@
     <text x="600" y="154" font-size="12" font-weight="600" letter-spacing="3.2" fill="#A3B8ED">LOCAL VOICE TYPING</text>
     <text x="600" y="236" font-size="80" font-weight="700" letter-spacing="-2.6" fill="#E8EDFA">Dicta</text>
     <text x="600" y="284" font-size="24" font-weight="400" fill="#C4CCD9">Local voice typing for Windows, Linux and macOS.</text>
-    <text x="600" y="318" font-size="15" fill="#97A0B3">Tray app with Ctrl+Space on Windows. Terminal command on Linux and macOS.</text>
+    <text x="600" y="318" font-size="15" fill="#97A0B3">Native tray and menu bar app on Windows, Linux and macOS — plus a terminal CLI.</text>
   </g>
 
   <rect x="140" y="352" width="920" height="1" fill="url(#divider)"/>

@@ -10,7 +10,7 @@ pub mod engine;
 pub mod locale;
 pub mod models;
 pub mod paths;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux", target_os = "macos"))]
 pub mod platform;
 pub mod session;
 pub mod transfer;

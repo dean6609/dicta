@@ -17,7 +17,19 @@ pub fn text(es: &'static str, en: &'static str) -> &'static str {
             // UI language, not region, keyboard layout or recognition language.
             spanish_ui(windows::Win32::Globalization::GetUserDefaultUILanguage())
         }
-        #[cfg(not(windows))]
+        #[cfg(target_os = "macos")]
+        {
+            if crate::platform::macos::preferred_language_is_spanish() {
+                true
+            } else {
+                ["LC_ALL", "LC_MESSAGES", "LANG"]
+                    .iter()
+                    .filter_map(|name| std::env::var(name).ok())
+                    .find(|value| !value.is_empty())
+                    .is_some_and(|value| spanish_locale(&value))
+            }
+        }
+        #[cfg(not(any(windows, target_os = "macos")))]
         {
             ["LC_ALL", "LC_MESSAGES", "LANG"]
                 .iter()
@@ -34,7 +46,12 @@ pub fn text(es: &'static str, en: &'static str) -> &'static str {
 }
 
 pub fn shortcut(key: u16, mods: u8) -> String {
-    let mut parts: Vec<String> = [(2, "Ctrl"), (4, "Alt"), (1, text("Mayús", "Shift"))]
+    let mod_labels: [(u8, &str); 3] = if cfg!(target_os = "macos") {
+        [(2, "Control"), (4, "Option"), (1, "Shift")]
+    } else {
+        [(2, "Ctrl"), (4, "Alt"), (1, text("Mayús", "Shift"))]
+    };
+    let mut parts: Vec<String> = mod_labels
         .into_iter()
         .filter(|(bit, _)| mods & bit != 0)
         .map(|(_, s)| s.into())

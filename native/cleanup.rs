@@ -1,4 +1,5 @@
 //! Text-only interface; current rules never translate, infer words or edit code.
+use std::borrow::Cow;
 use std::path::Path;
 
 pub trait TextCleaner {
@@ -96,10 +97,68 @@ fn short_filler(token: &str) -> bool {
         .strip_suffix(',')
         .is_some_and(|sound| sound.len() <= 3)
 }
-const STUTTER_WORDS: [&str; 41] = [
+const BARE_FILLERS: [&str; 12] = [
+    "eh", "ehh", "ehhh", "em", "emm", "emmm", "uh", "uhh", "uhhh", "um", "umm", "ummm",
+];
+fn bare_filler(token: &str) -> Option<(Option<char>, bool)> {
+    let (leading, rest) = if let Some(rest) = token.strip_prefix('¿') {
+        (Some('¿'), rest)
+    } else if let Some(rest) = token.strip_prefix('¡') {
+        (Some('¡'), rest)
+    } else {
+        (None, token)
+    };
+    let lower = rest.to_lowercase();
+    if BARE_FILLERS.contains(&lower.as_str()) {
+        let was_capitalized = rest.chars().next().is_some_and(char::is_uppercase);
+        Some((leading, was_capitalized))
+    } else {
+        None
+    }
+}
+fn mid_sentence_filler(token: &str) -> bool {
+    matches!(
+        token,
+        "eh" | "ehh" | "ehhh" | "uh" | "uhh" | "uhhh" | "um" | "umm" | "ummm"
+    )
+}
+fn apply_pending(token: &str, prefix: Option<char>, cap: bool) -> String {
+    let mut out = if cap {
+        let mut capitalized = String::with_capacity(token.len());
+        let mut done = false;
+        for ch in token.chars() {
+            if !done && ch.is_alphabetic() {
+                if ch.is_uppercase() {
+                    capitalized.push(ch);
+                } else {
+                    for upper in ch.to_uppercase() {
+                        capitalized.push(upper);
+                    }
+                }
+                done = true;
+            } else {
+                capitalized.push(ch);
+            }
+        }
+        capitalized
+    } else {
+        token.to_string()
+    };
+    if let Some(mark) = prefix {
+        if !out.starts_with(['¿', '¡']) {
+            out.insert(0, mark);
+        }
+    }
+    out
+}
+const STUTTER_WORDS: [&str; 83] = [
     "el", "la", "los", "las", "un", "una", "unos", "unas", "que", "de", "del", "en", "con", "por",
-    "para", "y", "o", "a", "al", "se", "me", "te", "le", "nos", "the", "an", "to", "of", "in",
-    "on", "for", "with", "and", "or", "that", "is", "are", "i", "we", "you", "it",
+    "para", "y", "o", "a", "al", "se", "me", "te", "le", "nos", "cuánto", "cuánta", "cuántos",
+    "cuántas", "qué", "cómo", "dónde", "cuándo", "quién", "esto", "eso", "esta", "este", "pero",
+    "porque", "como", "si", "ya", "es", "son", "está", "hay", "the", "an", "to", "of", "in", "on",
+    "for", "with", "and", "or", "that", "is", "are", "i", "we", "you", "it", "what", "how",
+    "where", "when", "who", "which", "this", "these", "those", "but", "because", "so", "if",
+    "have", "has", "was", "were", "can", "will", "would",
 ];
 fn stutter_word(token: &str) -> bool {
     !token.is_empty()
@@ -304,7 +363,9 @@ impl TextCleaner for Conservative {
             return original.into();
         }
         let tokens: Vec<_> = original.split_whitespace().collect();
-        let mut acoustic = Vec::with_capacity(tokens.len());
+        let mut acoustic_buf: Vec<Cow<'_, str>> = Vec::with_capacity(tokens.len());
+        let mut pending_prefix: Option<char> = None;
+        let mut pending_cap = false;
         for (i, &token) in tokens.iter().enumerate() {
             let boundary = i == 0 || tokens[i - 1].ends_with([',', '.', '!', '?']);
             if boundary && i + 1 < tokens.len() && filler(token) {
@@ -316,13 +377,46 @@ impl TextCleaner for Conservative {
                     continue;
                 }
             }
-            if let Some(&prev) = acoustic.last() {
-                if stutter_word(prev) && stutter_word(token) && prev.eq_ignore_ascii_case(token) {
+            if let Some((leading_open_mark, was_capitalized)) = bare_filler(token) {
+                if (boundary || leading_open_mark.is_some()) && i + 1 < tokens.len() {
+                    let next = tokens[i + 1];
+                    if !filler(next) && bare_filler(next).is_none() {
+                        if pending_prefix.is_none() {
+                            pending_prefix = leading_open_mark;
+                        }
+                        pending_cap |= was_capitalized;
+                        continue;
+                    }
+                }
+            }
+            if i > 0
+                && i + 1 < tokens.len()
+                && mid_sentence_filler(token)
+                && !filler(tokens[i - 1])
+                && !filler(tokens[i + 1])
+                && bare_filler(tokens[i + 1]).is_none()
+            {
+                continue;
+            }
+            let emitted: Cow<'_, str> = if pending_prefix.is_some() || pending_cap {
+                let prefix = pending_prefix.take();
+                let cap = std::mem::take(&mut pending_cap);
+                Cow::Owned(apply_pending(token, prefix, cap))
+            } else {
+                Cow::Borrowed(token)
+            };
+            if let Some(prev) = acoustic_buf.last() {
+                let prev_word = prev.strip_prefix(['¿', '¡']).unwrap_or(prev);
+                if stutter_word(prev_word)
+                    && stutter_word(&emitted)
+                    && prev_word.to_lowercase() == emitted.to_lowercase()
+                {
                     continue;
                 }
             }
-            acoustic.push(token);
+            acoustic_buf.push(emitted);
         }
+        let acoustic: Vec<&str> = acoustic_buf.iter().map(Cow::as_ref).collect();
         let mut out = Vec::with_capacity(acoustic.len());
         let mut i = 0;
         while i < acoustic.len() {
@@ -477,11 +571,68 @@ mod tests {
         }
     }
     #[test]
+    fn removes_bare_clause_start_fillers_and_accented_stutters() {
+        let cleaner = Conservative::default();
+        for (before, after) in [
+            (
+                "Eh utilizando esto, así que no sé.",
+                "Utilizando esto, así que no sé.",
+            ),
+            (
+                "¿eh Cuánto Cuánto crees que consume?",
+                "¿Cuánto crees que consume?",
+            ),
+            (
+                "¿O cómo medimos eso? Eh el tema de la transcripción.",
+                "¿O cómo medimos eso? El tema de la transcripción.",
+            ),
+            ("¿Eh qué tal?", "¿Qué tal?"),
+            ("Eh bueno, me la voy a decir.", "Bueno, me la voy a decir."),
+            (
+                "Ok, voy a decir la frase. Eh bueno, vamos.",
+                "Ok, voy a decir la frase. Bueno, vamos.",
+            ),
+            ("¿Eh bueno, qué pasa?", "¿Bueno, qué pasa?"),
+            ("Hola, eh vale, seguimos.", "Hola, vale, seguimos."),
+            ("Qué qué pasa", "Qué pasa"),
+            ("Eh", "Eh"),
+        ] {
+            assert_eq!(cleaner.clean(before), after, "{before:?}");
+        }
+    }
+    #[test]
+    fn removes_bare_mid_sentence_fillers() {
+        let cleaner = Conservative::default();
+        for (before, after) in [
+            (
+                "por favor eh manda a actualizar",
+                "por favor manda a actualizar",
+            ),
+            (
+                "Como implementación eh con los agentes",
+                "Como implementación con los agentes",
+            ),
+            (
+                "para análisis eh que no requieran código",
+                "para análisis que no requieran código",
+            ),
+            (
+                "puedes eh utilizar Neon en High.",
+                "puedes utilizar Neon en High.",
+            ),
+            ("el eh el archivo", "el archivo"),
+        ] {
+            assert_eq!(cleaner.clean(before), after, "{before:?}");
+        }
+    }
+    #[test]
     fn preserves_meaning_names_dates_negation_english_and_code() {
         let cleaner = Conservative::default();
         for original in [
             "Bueno, como siempre, pues lo revisamos.",
             "eh, mm, ha, um, uh, son sonidos ambiguos.",
+            "¿No podemos quitar «eh» del texto?",
+            "¿En serio eh?",
             "Laura García revisa el API y README de GitHub.",
             "no voy mañana no voy mañana",
             "very very very very very very",

@@ -1,13 +1,15 @@
 # Models
 
 Setup automatically recommends **Cohere Transcribe 2** (`Q8_0`) on systems with
-a GPU (Vulkan on Windows, Metal on macOS) or **Cohere Transcribe 2 Nano**
-(`Q8_0`) on CPU-only systems, or lets the user open a model picker.
-The picker shows recommendations first and can expand to the full downloadable
-catalog. The tray can reopen it later. Cancelling a download preserves the
-previous selection. Models run locally and are kept separately from program files.
-The bundled engine supports every catalog entry (`min_engine` no newer than
-0.6.0).
+a capable GPU (Vulkan on Windows, Metal on macOS) or **Cohere Transcribe 2 Nano**
+(`Q8_0`) on CPU-only or low-VRAM systems, or lets the user open a model picker.
+Vulkan VRAM-aware hardware filtering (applying `CPU_MAX_MODEL_BYTES` on CPU-only
+and low-VRAM systems) filters oversized models out of setup and the picker. On
+Windows, the tray exposes recommended models directly in its **Models** submenu
+(`tray.rs`), with **More models…** opening `models_ui.rs`. Cancelling a download
+preserves the previous selection. Models run locally and are kept separately
+from program files. The bundled engine supports every catalog entry
+(`min_engine` no newer than 0.6.0).
 
 ## Metadata
 
@@ -27,11 +29,12 @@ new file is downloaded on demand and older cached files are left untouched.
 
 ## Download and recognition
 
-native/models.rs handles catalog lookup, cached models and verified HTTPS
-downloads. native/platform/windows/models_ui.rs owns the picker. Downloads run
-on a worker, validate their expected size and hash, and publish atomically.
-Cancellation removes the partial file. Setup prepares the model before replacing
-an existing installation.
+native/models.rs handles catalog lookup, hardware filtering, cached models and
+verified HTTPS downloads. native/platform/windows/tray.rs exposes recommended
+models in the tray's **Models** submenu, and native/platform/windows/models_ui.rs
+owns the full picker. Downloads run on a worker, validate their expected size
+and hash, and publish atomically. Cancellation removes the partial file. Setup
+prepares the model before replacing an existing installation.
 
 Models with language detection receive no forced language hint. Other models use
 a supported language derived from the display language, with a fallback.

@@ -64,7 +64,7 @@ unsafe fn details(hwnd: HWND, d: &Dialog) {
         hwnd,
         32,
         &format!(
-            "{}\r\n{} MiB\r\n{}: {}",
+            "{} · {} MiB\r\n{}: {}",
             m.name,
             m.weights().size_bytes / 1_048_576,
             text("Idiomas", "Languages"),
@@ -221,7 +221,11 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
                             d.page.set(Page::Models);
                             fill(hwnd, d);
                             page(hwnd, d);
-                            set(hwnd,12,text("El modelo se descarga una vez. Después podrás dictar sin conexión.","Download the model once. Then you can dictate offline."));
+                            set(
+                                hwnd,
+                                12,
+                                text("Se descarga una sola vez.", "Downloaded once."),
+                            );
                         }
                         Page::Choice | Page::Models => start(hwnd, d),
                         Page::Finished => {
@@ -264,7 +268,7 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
                         let all = !d.all.get();
                         d.all.set(all);
                         *d.visible.borrow_mut() = if all {
-                            (0..models::catalog().len()).collect()
+                            models::compatible_catalog()
                         } else {
                             models::recommendations()
                         };
@@ -273,9 +277,9 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
                             hwnd,
                             30,
                             if all {
-                                text("Todos los modelos", "All models")
+                                text("Todos los modelos compatibles", "All compatible models")
                             } else {
-                                text("Recomendados para empezar", "Recommended to get started")
+                                text("Recomendados para tu equipo", "Recommended for your PC")
                             },
                         );
                         set(
@@ -284,7 +288,7 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
                             if all {
                                 text("Ver recomendados", "Show recommended")
                             } else {
-                                text("Ver todos los modelos", "Show all models")
+                                text("Ver todos los compatibles", "Show all compatible")
                             },
                         );
                     }
@@ -347,7 +351,14 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
                                             *d.result.borrow_mut() = Some(root);
                                             d.page.set(Page::Finished);
                                             page(hwnd, d);
-                                            set(hwnd,12,text("Pulsa Ctrl+Espacio para empezar a dictar.\r\nPulsa otra vez para insertar el texto. Escape cancela.","Press Ctrl+Space to start dictating.\r\nPress again to insert the text. Escape cancels."));
+                                            set(
+                                                hwnd,
+                                                12,
+                                                text(
+                                                    "Pulsa Ctrl+Espacio para dictar y otra vez para pegar. Esc cancela.",
+                                                    "Press Ctrl+Space to dictate and again to paste. Esc cancels.",
+                                                ),
+                                            );
                                         }
                                         Err(error) => {
                                             d.page.set(if d.choose.get() {
@@ -451,14 +462,22 @@ pub fn run(test: bool) -> Result<Option<(PathBuf, bool)>> {
             Ok(control)
         };
         child(w!("STATIC"), "", WINDOW_STYLE(0), 24, 22, 530, 26, 10)?;
-        child(w!("STATIC"),text("Instala la aplicación y descarga el modelo que prefieras.\r\nDespués podrás dictar sin conexión.\r\nNo necesitas una cuenta.","Install the application and download the model you prefer.\r\nThen you can dictate offline.\r\nNo account required."),WINDOW_STYLE(0),24,62,530,80,11)?;
         let rec = models::recommended();
-        let recommended_label = format!(
-            "{} ({} · {} MiB)",
+        let intro = if rec.id == models::GPU_DEFAULT_MODEL_ID {
             text(
-                "Descargar el modelo recomendado",
-                "Download the recommended model",
-            ),
+                "GPU detectada. Solo mostramos modelos compatibles con tu equipo.",
+                "GPU detected. Showing only models compatible with your PC.",
+            )
+        } else {
+            text(
+                "Tu equipo no admite modelos pesados de GPU. Filtramos los compatibles para ti.",
+                "Your PC is not suited for large GPU models. Showing compatible models for you.",
+            )
+        };
+        child(w!("STATIC"), intro, WINDOW_STYLE(0), 24, 62, 530, 52, 11)?;
+        let recommended_label = format!(
+            "{}: {} ({} MiB)",
+            text("Recomendado", "Recommended"),
             rec.name,
             rec.weights().size_bytes / 1_048_576,
         );
@@ -467,7 +486,7 @@ pub fn run(test: bool) -> Result<Option<(PathBuf, bool)>> {
             &recommended_label,
             WS_TABSTOP | WINDOW_STYLE(BS_RADIOBUTTON as u32),
             24,
-            156,
+            132,
             530,
             26,
             20,
@@ -476,19 +495,19 @@ pub fn run(test: bool) -> Result<Option<(PathBuf, bool)>> {
         child(
             w!("BUTTON"),
             text(
-                "Elegir un modelo para descargar",
-                "Choose a model to download",
+                "Elegir otro modelo compatible",
+                "Choose another compatible model",
             ),
             WS_TABSTOP | WINDOW_STYLE(BS_RADIOBUTTON as u32),
             24,
-            190,
+            168,
             530,
             26,
             21,
         )?;
         child(
             w!("STATIC"),
-            text("Recomendados para empezar", "Recommended to get started"),
+            text("Recomendados para tu equipo", "Recommended for your PC"),
             WINDOW_STYLE(0),
             24,
             60,
@@ -518,7 +537,7 @@ pub fn run(test: bool) -> Result<Option<(PathBuf, bool)>> {
         )?;
         child(
             w!("BUTTON"),
-            text("Ver todos los modelos", "Show all models"),
+            text("Ver todos los compatibles", "Show all compatible"),
             WS_TABSTOP,
             24,
             220,
@@ -536,19 +555,7 @@ pub fn run(test: bool) -> Result<Option<(PathBuf, bool)>> {
             28,
             34,
         )?;
-        child(
-            w!("STATIC"),
-            text(
-                "El instalador no incluye modelos preinstalados.",
-                "The installer does not include preinstalled models.",
-            ),
-            WINDOW_STYLE(0),
-            24,
-            265,
-            530,
-            50,
-            12,
-        )?;
+        child(w!("STATIC"), "", WINDOW_STYLE(0), 24, 265, 530, 50, 12)?;
         child(PROGRESS_CLASSW, "", WINDOW_STYLE(0), 24, 318, 530, 12, 13)?;
         child(
             w!("BUTTON"),

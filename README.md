@@ -14,7 +14,7 @@
 
 **Local voice typing for Windows, Linux and macOS.**<br>
 Built in Rust and C++ with 78 local GGUF speech models, no web runtime and no cloud account.<br>
-On **Windows**, Dicta runs in the tray (`Ctrl + Space` types straight into the focused app). On **Linux and macOS**, `dicta --record` recognizes speech locally and prints text to `stdout` for your clipboard or scripts.
+Run **Dicta** in the system tray / menu bar on **Windows, macOS and Linux** (`Ctrl + Space` on Windows/Linux, `Option + Space` on macOS, or `dicta --toggle` on Wayland) to type straight into the focused app, or use `dicta --record` in any terminal to print text to `stdout`.
 
 [How it works](#how-it-works) · [What you get](#what-you-get) · [Install](#install) · [Speech models](#speech-models) · [Pauses and word list](#pauses-punctuation-and-your-own-words) · [Privacy](#privacy-and-architecture) · [FAQ](#faq)
 
@@ -22,10 +22,10 @@ On **Windows**, Dicta runs in the tray (`Ctrl + Space` types straight into the f
 
 ## How it works
 
-<img src="docs/images/how-it-works.svg" alt="Step 1: press Ctrl + Space on Windows or run dicta --record on Linux and macOS. Step 2: speak while audio is recognized locally. Step 3: text appears at your cursor on Windows or on stdout on Linux and macOS." width="100%">
+<img src="docs/images/how-it-works.svg" alt="Step 1: press Ctrl + Space on Windows or Linux X11, Option + Space on macOS, bind dicta --toggle on Wayland, or run dicta --record in a terminal. Step 2: speak while audio is recognized locally. Step 3: text appears at your cursor in desktop mode or on stdout with --record." width="100%">
 
-- **Windows (tray app):** click where you want to write, press **Ctrl + Space** and speak (you can release the keys), then press **Ctrl + Space** again to insert the text. Press **Esc** to cancel. Shortcut, microphone, model, cleanup and startup live in the tray menu.
-- **Linux and macOS (terminal CLI):** run `dicta --record`, speak and press **Enter**. Dicta prints the recognized text to `stdout` so you can pipe it into `wl-copy`, `xclip`, `pbcopy` or any script.
+- **Desktop tray / menu bar app (Windows, macOS, Linux):** click where you want to write, press the shortcut (**Ctrl + Space** on Windows and Linux X11, **Option + Space** on macOS, or a system shortcut bound to `dicta --toggle` on Wayland) and speak, then press it again to insert the text. Press **Esc** to cancel. Microphone, models, shortcut and startup live in the tray / menu bar.
+- **Terminal CLI (all platforms):** run `dicta --record`, speak and press **Enter**. Dicta prints the recognized text to `stdout` so you can pipe it into `wl-copy`, `xclip`, `pbcopy` or any script.
 
 ## What you get
 
@@ -37,19 +37,19 @@ All three platforms are built from the same Rust and C++ core and published in t
 
 | Platform | Package (0.5.0) | Size | Experience and requirements |
 | --- | --- | --- | --- |
-| **Windows x64** | `Dicta-0.5.0-Setup.exe` | ~57 MiB | Tray app, `Ctrl + Space` shortcut and direct typing. Vulkan GPU or CPU. |
-| **Linux x64** | `Dicta-0.5.0-Linux-x64.tar.gz` | ~9.5 MiB | Terminal CLI (`dicta --record`). CPU (per-ISA modules), glibc 2.35+ (Ubuntu 22.04, Debian 12, Fedora 36+) and ALSA. |
-| **macOS arm64** | `Dicta-0.5.0-macOS-arm64.tar.gz` | ~3.2 MiB | Terminal CLI (`dicta --record`). Apple Silicon, Metal with CPU fallback. |
+| **Windows x64** | `Dicta-0.5.0-Setup.exe` | ~56 MiB | Tray app, `Ctrl + Space` shortcut and direct typing. Vulkan GPU or CPU. |
+| **Linux x64** | `Dicta-0.5.0-Linux-x64.tar.gz` | ~9.5 MiB | Tray app (X11 `Ctrl + Space`, Wayland `dicta --toggle`) and terminal CLI (`dicta --record`). CPU (per-ISA modules), glibc 2.35+ and ALSA. |
+| **macOS arm64** | `Dicta-0.5.0-macOS-arm64.tar.gz` | ~3.2 MiB | Menu bar app (`Option + Space`, floating indicator, direct paste with Accessibility) and terminal CLI (`dicta --record`). Apple Silicon, Metal with CPU fallback. |
 
 ### Windows x64 (tray app)
 
 1. Download **Dicta-0.5.0-Setup.exe** from the [latest release](https://github.com/dean6609/dicta/releases/latest).
-2. Run it and choose a speech model. Dicta automatically recommends **Cohere Transcribe 2** on systems with a GPU or **Cohere Transcribe 2 Nano** on CPU-only systems, and you can switch later from the tray.
+2. Run it and choose a speech model. Dicta filters models to what fits your hardware—recommending **Cohere Transcribe 2** on systems with a capable GPU or **Cohere Transcribe 2 Nano** on CPU-only / low-VRAM systems—and you can switch anytime from the tray's **Models** submenu.
 3. Open any app and press **Ctrl + Space**.
 
 Setup downloads the chosen model once (~2,243 MiB for Cohere Transcribe 2 on GPU, ~503 MiB for Cohere Transcribe 2 Nano on CPU) and checks its SHA-256 hash. No administrator rights are needed, and settings and models survive updates and uninstalls.
 
-### Linux x64 and macOS arm64 (CLI)
+### Linux x64 and macOS arm64 (desktop app & CLI)
 
 1. Download **Dicta-0.5.0-Linux-x64.tar.gz** or **Dicta-0.5.0-macOS-arm64.tar.gz** from the [latest release](https://github.com/dean6609/dicta/releases/latest).
 2. Unpack it and run the per-user installer. It installs into `~/.local` and offers to download the recommended model:
@@ -59,14 +59,18 @@ Setup downloads the chosen model once (~2,243 MiB for Cohere Transcribe 2 on GPU
    ./Dicta-*/install.sh
    ```
 
-3. Record and send the output where you want it:
+3. Launch the desktop app (or dictate from a terminal):
 
    ```sh
+   dicta                             # tray / menu bar desktop app
+   dicta --toggle                    # toggle dictation (bind on Wayland)
    dicta --record                    # print text to stdout
    dicta --record | wl-copy          # Wayland clipboard
    dicta --record | xclip -sel clip  # X11 clipboard
    dicta --record | pbcopy           # macOS clipboard
    ```
+
+On **macOS**, grant Accessibility permission when prompted so Dicta can paste straight into the active app (otherwise Dicta keeps the transcript ready to copy). On **Linux Wayland**, bind a desktop shortcut to `dicta --toggle` (and optionally `dicta --cancel`).
 
 `install.sh --uninstall` removes the program and keeps settings and models. Use `--prefix DIR` to install somewhere else. Other Linux or macOS architectures can [build from source](CONTRIBUTING.md#build-on-linux-or-macos).
 
@@ -79,7 +83,7 @@ Setup downloads the chosen model once (~2,243 MiB for Cohere Transcribe 2 on GPU
 
 No model weights are bundled in any package. Models are downloaded on demand from a local catalog of **78 ASR models covering 104 languages** in GGUF format (`transcribe.cpp 0.6.0`), starting at 34 MiB. Each catalog entry uses its default quantization (`Q8_0` for the recommended models below).
 
-<img src="docs/images/models-overview.svg" alt="Recommended speech models compared by Q8_0 download size, supported languages, parameter count and license: Parakeet Ultra, Cohere Transcribe 2 Nano, Qwen3-ASR 0.6B, Whisper Large v3 Turbo and Cohere Transcribe 2." width="100%">
+<img src="docs/images/models-overview.svg" alt="Recommended speech models compared by Q8_0 download size, supported languages, parameter count and license: Cohere Transcribe 2 (GPU default), Cohere Transcribe 2 Nano (CPU default), Parakeet Ultra, Qwen3-ASR 0.6B and Whisper Large v3 Turbo." width="100%">
 
 | Model | Default size | Params | Languages | License | Good fit for |
 | --- | --- | --- | --- | --- | --- |
@@ -93,7 +97,7 @@ Smaller models such as Moonshine (from 34 MiB) are available in the catalog (`di
 
 ## Pauses, punctuation and your own words
 
-Speech models close a sentence whenever you pause. Cleanup (on by default; pass `--raw` on CLI or toggle it in the Windows tray) enables the model's native clean transcript style when supported (such as Cohere Transcribe 2), keeps one mark per pause, drops marks before the first word and rejoins a sentence split before a connecting word such as *y*, *porque*, *and* or *because*. Text that looks like code is left alone.
+Speech models close a sentence whenever you pause. Cleanup (on by default; pass `--raw` on CLI) enables the model's native clean transcript style when supported (such as Cohere Transcribe 2), keeps one mark per pause, drops marks before the first word and rejoins a sentence split before a connecting word such as *y*, *porque*, *and* or *because*. Text that looks like code is left alone.
 
 English names and technical terms inside Spanish speech are often spelled the way they sound. To fix recurring terms, create `replacements.txt` in your data folder (`%LOCALAPPDATA%\Dicta` on Windows, `~/Library/Application Support/Dicta` on macOS or `~/.local/share/dicta` on Linux) with one entry per line. When cleanup is enabled, `heard = written` entries are applied as whole-word, case-insensitive replacements, and both `written` targets and plain terms (lines without `=`) are passed into native vocabulary biasing on models that support it:
 
@@ -112,7 +116,7 @@ If you mix Spanish and English often, try **Qwen3-ASR 0.6B**. In our tests it ke
 
 - **Audio stays in RAM:** microphone input is resampled to 16 kHz mono in memory and discarded after recognition. No audio or transcripts are saved.
 - **No telemetry:** the network is only touched when you download a model, and each download is verified against its expected byte size and SHA-256 hash.
-- **Careful output:** on Windows, Dicta checks that the target window did not change, waits for modifier keys to be released, restores the clipboard only while still owned by the app and keeps failed inserts so you can copy them manually. On Linux and macOS, Dicta prints plain text to `stdout` and never touches other windows.
+- **Careful output:** in desktop mode on Windows, macOS and Linux, Dicta checks that the target application did not change, waits for modifier keys to be released, restores the clipboard only while still owned by the app and keeps failed inserts so you can copy them manually. In CLI mode (`dicta --record`), Dicta prints plain text to `stdout` and never touches other windows.
 
 See [docs/architecture.md](docs/architecture.md) for the module layout, threading and per-OS data folders.
 

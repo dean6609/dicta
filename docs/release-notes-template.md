@@ -22,8 +22,8 @@ Short one-line summary of what changed in this release.
 | Platform | File | Size | Notes |
 | --- | --- | --- | --- |
 | **Windows x64** (tray app) | `Dicta-X.Y.Z-Setup.exe` | `~XX MiB` | Per-user installer, Vulkan or CPU, updates existing installs |
-| **Linux x64** (CLI) | `Dicta-X.Y.Z-Linux-x64.tar.gz` | `~XX MiB` | Unpack and run `./install.sh`, glibc 2.35+ and ALSA, CPU |
-| **macOS arm64** (CLI) | `Dicta-X.Y.Z-macOS-arm64.tar.gz` | `~XX MiB` | Unpack and run `./install.sh`, Apple Silicon, Metal + CPU fallback |
+| **Linux x64** (desktop app & CLI) | `Dicta-X.Y.Z-Linux-x64.tar.gz` | `~XX MiB` | Unpack and run `./install.sh`, glibc 2.35+ and ALSA, CPU |
+| **macOS arm64** (desktop app & CLI) | `Dicta-X.Y.Z-macOS-arm64.tar.gz` | `~XX MiB` | Unpack and run `./install.sh`, Apple Silicon, Metal + CPU fallback |
 
 ### Install and upgrade
 

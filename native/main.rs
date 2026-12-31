@@ -1,4 +1,4 @@
-//! Native tray entry point and explicit local regression/diagnostic commands.
+//! Native desktop (tray/menu bar) entry point and terminal commands.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 use dicta::{
     audio,
@@ -17,6 +17,7 @@ struct Measurement {
     cleanup_us: u128,
 }
 const USAGE: &str = "Usage:
+  dicta [--daemon | --toggle | --cancel | --pause | --resume | --copy-last | --status | --exit]
   dicta <model.gguf> <mono-16k.wav> [--cpu] [--verify-model] [--cleanup] [--repeat=N] [--idle-after=N]
   dicta --record [--model <model.gguf>] [--microphone <name>] [--seconds=N] [--cpu] [--raw]
   dicta --download-model [<catalog-key>]
@@ -58,6 +59,13 @@ fn option(args: &[String], name: &str) -> Option<String> {
 }
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args
+        .first()
+        .is_some_and(|arg| arg == "--help" || arg == "-h")
+    {
+        println!("{USAGE}");
+        return Ok(());
+    }
     if args.first().is_some_and(|arg| arg == "--download-model") {
         let _ = dicta::paths::migrate_legacy_data();
         // Without a key, fetch the model the settings select (the recommended
@@ -140,6 +148,14 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(windows)]
     if args.is_empty() || args[0].starts_with("--") {
         return dicta::platform::windows::run(&args);
+    }
+    #[cfg(target_os = "linux")]
+    if dicta::platform::linux::should_handle(&args) {
+        return dicta::platform::linux::run(&args);
+    }
+    #[cfg(target_os = "macos")]
+    if dicta::platform::macos::should_handle(&args) {
+        return dicta::platform::macos::run(&args);
     }
     if args.len() < 2 || args[0].starts_with("--") {
         return Err(USAGE.into());

@@ -45,31 +45,25 @@ struct Dialog {
 unsafe fn details(d: &Dialog) {
     let model = &models::catalog()[d.selected.get()];
     let info = format!(
-        "{}\r\n{} MiB\r\n{}: {}\r\n{}",
-        text(
-            "Reconocimiento de voz en tu equipo.",
-            "Speech recognition on your computer."
-        ),
+        "{} · {} MiB\r\n{}: {}",
+        model.name,
         model.weights().size_bytes / 1_048_576,
         text("Idiomas", "Languages"),
         model.languages.join(", "),
-        text(
-            "Modelo local. Solo la descarga necesita Internet.",
-            "Local model. Only the download needs Internet."
-        )
     );
     let _ = SetWindowTextW(d.details, pw(&wide(&info)));
 }
 unsafe fn fill_list(d: &Dialog) {
     SendMessageW(d.list, CB_RESETCONTENT, None, None);
     let visible = d.visible.borrow();
+    let recommended_key = models::recommended().key();
     for index in visible.iter() {
         let model = &models::catalog()[*index];
         let label = format!(
             "{} · {} MiB{}",
             model.name,
             model.weights().size_bytes / 1_048_576,
-            if *index == models::recommendations()[0] {
+            if model.key() == recommended_key {
                 text(" · Recomendado", " · Recommended")
             } else {
                 ""
@@ -170,11 +164,16 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
                     4 if !d.running.get() => {
                         let all = !d.all.get();
                         d.all.set(all);
-                        *d.visible.borrow_mut() = if all {
-                            (0..models::catalog().len()).collect()
+                        let mut list = if all {
+                            models::compatible_catalog()
                         } else {
                             models::recommendations()
                         };
+                        let current = d.selected.get();
+                        if all && !list.contains(&current) {
+                            list.push(current);
+                        }
+                        *d.visible.borrow_mut() = list;
                         fill_list(d);
                         details(d);
                         if let Ok(button) = GetDlgItem(Some(hwnd), 4) {
@@ -183,7 +182,7 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
                                 pw(&wide(if all {
                                     text("Ver recomendados", "Show recommended")
                                 } else {
-                                    text("Ver todos los modelos", "Show all models")
+                                    text("Ver todos los compatibles", "Show all compatible")
                                 })),
                             );
                         }
@@ -242,6 +241,29 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
 }
 pub fn run(
     config: &Config,
+    choose: bool,
+) -> Result<Option<(String, PathBuf)>, Box<dyn std::error::Error>> {
+    let selected = models::catalog()
+        .iter()
+        .position(|m| m.key() == models::selected(&config.model_id).key())
+        .unwrap_or(0);
+    run_dialog(selected, choose)
+}
+
+pub fn download_model(
+    _config: &Config,
+    catalog_index: usize,
+) -> Result<Option<(String, PathBuf)>, Box<dyn std::error::Error>> {
+    let selected = if catalog_index < models::catalog().len() {
+        catalog_index
+    } else {
+        models::recommendations()[0]
+    };
+    run_dialog(selected, false)
+}
+
+fn run_dialog(
+    selected: usize,
     choose: bool,
 ) -> Result<Option<(String, PathBuf)>, Box<dyn std::error::Error>> {
     unsafe {
@@ -328,35 +350,16 @@ pub fn run(
             280,
             10,
         )?;
-        for model in models::catalog() {
-            let label = format!(
-                "{} · {} MiB{}",
-                model.name,
-                model.weights().size_bytes / 1_048_576,
-                if model.key() == models::recommended().key() {
-                    text(" · Recomendado", " · Recommended")
-                } else {
-                    ""
-                }
-            );
-            SendMessageW(
-                list,
-                CB_ADDSTRING,
-                None,
-                Some(LPARAM(wide(&label).as_ptr() as isize)),
-            );
+        let mut visible = models::recommendations();
+        if !visible.contains(&selected) {
+            visible.push(selected);
         }
-        let selected = models::catalog()
-            .iter()
-            .position(|m| m.key() == models::selected(&config.model_id).key())
-            .unwrap_or(0);
-        SendMessageW(list, CB_SETCURSEL, Some(WPARAM(selected)), None);
         let d = Box::new(Dialog {
             done: Cell::new(false),
             running: Cell::new(false),
             closing: Cell::new(false),
             selected: Cell::new(selected),
-            visible: RefCell::new(models::recommendations()),
+            visible: RefCell::new(visible),
             all: Cell::new(false),
             result: RefCell::new(None),
             receiver: RefCell::new(None),
@@ -374,10 +377,7 @@ pub fn run(
             )?,
             status: child(
                 w!("STATIC"),
-                text(
-                    "Descarga una vez y dicta sin conexión.",
-                    "Download once and dictate offline.",
-                ),
+                text("Se descarga una sola vez.", "Downloaded once."),
                 WINDOW_STYLE(0),
                 24,
                 224,
@@ -419,7 +419,7 @@ pub fn run(
         )?;
         child(
             w!("BUTTON"),
-            text("Ver todos los modelos", "Show all models"),
+            text("Ver todos los compatibles", "Show all compatible"),
             WS_TABSTOP,
             340,
             188,

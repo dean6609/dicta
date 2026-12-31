@@ -18,7 +18,11 @@ impl Default for Config {
         Self {
             microphone: None,
             key: 0x20,
-            modifiers: 0x02,
+            modifiers: if cfg!(target_os = "macos") {
+                0x04
+            } else {
+                0x02
+            },
             cleanup: true,
             model_id: "parakeet-q8".into(),
             choose_model: false,
@@ -84,6 +88,9 @@ mod tests {
         let old: Config = serde_json::from_str(r#"{"key":32,"modifiers":6}"#).unwrap();
         assert_eq!(old.modifiers, 6);
         assert_eq!(old.model_id, "parakeet-q8");
-        assert_eq!(Config::default().modifiers, 2);
+        assert_eq!(
+            Config::default().modifiers,
+            if cfg!(target_os = "macos") { 4 } else { 2 }
+        );
     }
 }
